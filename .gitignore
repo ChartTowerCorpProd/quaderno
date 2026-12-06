@@ -19,3 +19,6 @@ desktop.ini
 .vscode/
 .idea/
 node_modules/
+
+# Impostazioni locali degli assistenti (permessi, cronologia)
+.claude/
