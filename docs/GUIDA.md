@@ -87,7 +87,7 @@ gh run watch --repo ChartTowerCorpProd/quaderno
 - *Personal access tokens (classic)*: **Restrict access via personal access tokens (classic)**.
 
 **Organizzazione → Settings → Authentication security**
-- **Require two-factor authentication**. Prima controlla che tutti i membri (Tommy compreso) abbiano già i due fattori, altrimenti GitHub li toglie dall'organizzazione.
+- **Require two-factor authentication**. Prima controlla che tutti i membri abbiano già i due fattori, altrimenti GitHub li toglie dall'organizzazione.
 
 **Il tuo account → Settings → Password and authentication**
 - Aggiungi una **passkey** (impronta o Face ID) e tieni i codici di recupero di GitHub in un posto sicuro.
