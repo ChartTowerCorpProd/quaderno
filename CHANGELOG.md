@@ -2,6 +2,10 @@
 
 Le versioni seguono il formato `maggiore.minore.correzione`. La versione in uso si vede nell'app in **Note → Cassaforte e collegamento**, in fondo.
 
+## [1.0.1] - 2026-12-06
+
+- Il browser non propone più di tradurre la pagina: la traduzione automatica (per esempio Google Traduttore in Chrome) invierebbe a un servizio esterno il testo visibile, compresi diario, trade e note.
+
 ## [1.0.0] - 2026-12-06
 
 Prima versione pubblicata.

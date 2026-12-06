@@ -1,6 +1,6 @@
 {
 'use strict';
-const VERSIONE='1.0.0';
+const VERSIONE='1.0.1';
 /* ---------- utilities ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=QB.esc;
