@@ -85,6 +85,7 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 **1. Il CSV di MT5 è in chiaro nel repository privato**
 - Perché: l'EA non ha la chiave dati, ed è meglio così, perché il PC con MT5 non deve poter aprire la cassaforte.
 - Mitigazione: contiene solo gli ultimi 30 giorni di trade chiusi e l'equity. Il repository è privato. Il token MT5 è separato e revocabile.
+- L'EA può anche salvare una copia in chiaro sul PC (`CopiaLocale`, spenta per impostazione predefinita): lasciala spenta.
 - Se vuoi zero dati in chiaro, puoi non usare l'EA e importare il CSV a mano dall'app.
 
 **2. Il dominio è condiviso tra i siti del tuo account**

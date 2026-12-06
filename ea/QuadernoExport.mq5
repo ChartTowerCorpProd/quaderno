@@ -15,7 +15,7 @@
 //|  l'app lo importa e da li' in poi lo conserva cifrato.           |
 //+------------------------------------------------------------------+
 #property copyright   "Quaderno di bordo"
-#property version     "2.10"
+#property version     "2.11"
 #property description "Invia lo storico chiuso e l'equity al repository GitHub privato dei dati."
 #property description "Non fa trading: puoi lasciarlo su un grafico qualsiasi."
 
@@ -26,7 +26,7 @@ input string Ramo            = "main";             // Ramo del repository
 input int    GiorniStorico   = 30;                 // Giorni di storico da inviare (in chiaro: tienili pochi)
 input int    OgniSecondi     = 60;                 // Ogni quanti secondi controllare
 input int    MinutiEquity    = 60;                 // Ogni quanti minuti aggiornare l'equity anche senza nuovi trade
-input bool   CopiaLocale     = true;               // Scrive anche una copia in Common\Files
+input bool   CopiaLocale     = false;              // Copia IN CHIARO anche in Common\Files (sconsigliato: lascia false)
 
 string   g_firma   = "";   // elenco dei trade gia' inviati
 datetime g_ultimo  = 0;    // ultimo invio riuscito

@@ -152,6 +152,7 @@ Se il telefono non supporta lo sblocco con impronta per la cifratura, l'app te l
    - `GitHubRepo` = `quaderno-dati`
    - `GitHubToken` = il token `quaderno-mt5`
    - `GiorniStorico` = `30`
+   - `CopiaLocale` = `false` (predefinito): lascialo così, altrimenti l'EA salva anche una copia in chiaro sul PC
 
 L'EA non apre, non modifica e non chiude trade.
 
