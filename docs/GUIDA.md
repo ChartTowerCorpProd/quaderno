@@ -121,6 +121,8 @@ Usa Chrome o Edge aggiornati.
 2. **Collega la cassaforte**: proprietario `ChartTowerCorpProd`, repository `quaderno-dati`, ramo `main`, token `quaderno-pc`.
 3. **Crea la cassaforte**: l'app mostra il **codice di recupero** (5 gruppi da 5 caratteri).
    - Scrivilo su carta **e** salvalo nel gestore password. Puoi anche scaricare il kit di recupero.
+   - Se usi **Copia**, incollalo subito nel gestore password e poi svuota gli appunti: su Windows **Win+V → Cancella tutto**. In *Impostazioni → Sistema → Appunti* tieni spente la cronologia e la sincronizzazione tra dispositivi.
+   - Il kit scaricato è un file in chiaro: dopo averlo stampato o salvato nel gestore password, cancellalo anche dal cestino.
    - Senza questo codice, se perdi tutti i dispositivi, i dati non si recuperano. Nessuno può farlo al posto tuo, nemmeno Claude o GitHub.
 4. **Dati iniziali**: se hai preparato un file `dati-iniziali.json` (fuori da questo repository), importalo adesso. Contiene routine, checklist, regole, conti di partenza e note. Viene cifrato e salvato nel repository privato.
 5. **Sblocco di questo dispositivo**: attiva **impronta / Windows Hello** e imposta anche un **PIN** di almeno 8 caratteri. È meglio una frase breve che un numero.

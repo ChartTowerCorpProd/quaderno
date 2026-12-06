@@ -615,7 +615,7 @@ const ACT={
  noteedit:()=>{NOTE_EDIT=!NOTE_EDIT;render()},
  lock:()=>lockNow(),
  'un-pk':async()=>{msg('un-msg','');try{DEK=await unwrapPasskey(DEV.pk);await afterUnlock()}catch(e){msg('un-msg',e&&e.name==='NotAllowedError'?'Sblocco annullato.':(e&&e.message)||'Sblocco non riuscito.')}},
- 'su-copy':async()=>{try{await navigator.clipboard.writeText(SETUP.code);toast('Codice copiato: incollalo nel gestore password')}catch(e){toast('Copia non riuscita: trascrivilo')}},
+ 'su-copy':async()=>{try{await navigator.clipboard.writeText(SETUP.code);toast('Codice copiato: incollalo nel gestore password, poi svuota gli appunti (Win+V → Cancella tutto)')}catch(e){toast('Copia non riuscita: trascrivilo')}},
  'su-kit':()=>download('quaderno-kit-di-recupero.txt','Quaderno di bordo · kit di recupero\r\n\r\nCodice di recupero: '+SETUP.code+'\r\nRepository dati: '+SETUP.conn.owner+'/'+SETUP.conn.repo+' (ramo '+SETUP.conn.branch+')\r\nCreato il: '+fLong(today())+'\r\n\r\nServe per aprire i dati su un nuovo dispositivo o se perdi PIN e impronta.\r\nConservalo offline o nel gestore password. Chi ha questo codice e accesso al repository può leggere i dati.\r\n','text/plain'),
  'su-skip':()=>{SETUP.step='device';render()},
  'su-pk':async()=>{msg('su-msg','');try{SETUP.pk=await wrapPasskey(SETUP.dek);render()}catch(e){msg('su-msg',e&&e.name==='NotAllowedError'?'Operazione annullata.':(e&&e.message)||String(e))}},
@@ -628,7 +628,7 @@ const ACT={
   try{const cur=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(GH.branch||'main'));const kf=QB.parseJSON(b64dec(cur.content));kf.recupero=rec;kf.prova=await QB.keyProof(DEK,rec);kf.aggiornata=new Date().toISOString();
    await gh('PUT','/contents/'+KEYFILE,{message:'Nuovo codice di recupero',content:b64enc(JSON.stringify(kf,null,1)+'\n'),branch:GH.branch||'main',sha:cur.sha})}catch(e){toast('Non riesco ad aggiornare la chiave: '+(e.message||e));return}
   DEV.rec=rec;saveDev();NEWCODE=code;render();sync()},
- 'sec-codecopy':async()=>{try{await navigator.clipboard.writeText(NEWCODE);toast('Codice copiato: incollalo nel gestore password')}catch(e){toast('Copia non riuscita: trascrivilo')}},
+ 'sec-codecopy':async()=>{try{await navigator.clipboard.writeText(NEWCODE);toast('Codice copiato: incollalo nel gestore password, poi svuota gli appunti (Win+V → Cancella tutto)')}catch(e){toast('Copia non riuscita: trascrivilo')}},
  'sec-codekit':()=>download('quaderno-kit-di-recupero.txt','Quaderno di bordo · kit di recupero\r\n\r\nCodice di recupero: '+NEWCODE+'\r\nRepository dati: '+GH.owner+'/'+GH.repo+' (ramo '+(GH.branch||'main')+')\r\nCreato il: '+fLong(today())+'\r\n\r\nSostituisce i codici precedenti per i nuovi dispositivi.\r\nServe per aprire i dati su un nuovo dispositivo o se perdi PIN e impronta.\r\nConservalo offline o nel gestore password. Chi ha questo codice e accesso al repository può leggere i dati.\r\n','text/plain'),
  'sec-codedone':()=>{NEWCODE='';render()},
  'sec-wipe':async()=>{await flushAll();await wipeDevice()}
