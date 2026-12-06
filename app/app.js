@@ -43,7 +43,7 @@ const CCY=a=>a==='pers'?'€':'$';
 const CHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5.5L20.5 5.5"/></svg>';
 const LOGO='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#f5b83d"/><circle cx="20" cy="20" r="13.5" fill="#1d3a94"/><circle cx="20" cy="20" r="9" fill="#f7f4ec"/><path d="M15 20.5l3.5 3.5L25.5 16" fill="none" stroke="#b3201f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-/* ---------- defaults (his notebook) ---------- */
+/* ---------- valori predefiniti (generici: i dati veri arrivano dalla cassaforte) ---------- */
 const DEF={
  routines:{lm:{name:'Lunedì – Martedì',items:[]},mv:{name:'Mercoledì – Venerdì',items:[]},we:{name:'Sabato – Domenica',items:[]}},
  checklists:[],
