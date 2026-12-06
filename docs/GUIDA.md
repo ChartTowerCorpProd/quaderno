@@ -8,7 +8,7 @@ Regola di base: **token, PIN e codice di recupero non si scrivono mai in chat, i
 
 ## 1. Crea i due repository
 
-Se lavori con l'assistente di VS Code e il file `PROMPT-VSCODE.md`, questi passi li fa lui con `gh`, chiedendoti conferma. A mano, invece: in GitHub, dall'organizzazione **ChartTowerCorpProd** → **New repository**.
+Se lavori con l'assistente di VS Code, questi passi li fa lui con `gh`, mostrandoti ogni comando e aspettando la tua conferma. A mano, invece: in GitHub, dall'organizzazione **ChartTowerCorpProd** → **New repository**.
 
 | Nome | Visibilità | Opzioni |
 |---|---|---|
@@ -119,7 +119,7 @@ Usa Chrome o Edge aggiornati.
 3. **Crea la cassaforte**: l'app mostra il **codice di recupero** (5 gruppi da 5 caratteri).
    - Scrivilo su carta **e** salvalo nel gestore password. Puoi anche scaricare il kit di recupero.
    - Senza questo codice, se perdi tutti i dispositivi, i dati non si recuperano. Nessuno può farlo al posto tuo, nemmeno Claude o GitHub.
-4. **Dati iniziali**: importa il file `dati-iniziali.json` che ti ho mandato in chat. Contiene routine, checklist, regole, conti di partenza e note. Viene cifrato e salvato nel repository privato.
+4. **Dati iniziali**: se hai preparato un file `dati-iniziali.json` (fuori da questo repository), importalo adesso. Contiene routine, checklist, regole, conti di partenza e note. Viene cifrato e salvato nel repository privato.
 5. **Sblocco di questo dispositivo**: attiva **impronta / Windows Hello** e imposta anche un **PIN** di almeno 8 caratteri. È meglio una frase breve che un numero.
 6. **Installa l'app**: icona *Installa* nella barra degli indirizzi.
 7. Cancella `dati-iniziali.json` da Download e dal cestino: il contenuto ora è nella cassaforte cifrata.
