@@ -166,7 +166,9 @@ async function afterUnlock(){LOCKED=false;document.body.classList.remove('gated'
  if(DEV){DEV.fails=0;saveDev()}onHash();status(connected()?(DIRTY.size?'dirty':'ok'):'local');if(connected()){sync();clearInterval(SYNCI);SYNCI=setInterval(()=>{if(document.visibilityState==='visible')sync()},60000)}}
 async function lockNow(){if(LOCKED)return;await flushAll();LOCKED=true;location.reload()}
 async function wipeDevice(){localStorage.removeItem(DK);localStorage.removeItem(VK);try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()}
-function idleCheck(){if(LOCKED)return;const lim=(C().lockMin||10)*60000;if(Date.now()-ACTIVE>lim)lockNow()}
+// minuti di inattività prima del blocco: da 1 a 120, 10 se il valore non è valido
+const lockMs=()=>{const m=Math.round(+C().lockMin);return(m>=1?Math.min(m,120):10)*60000};
+function idleCheck(){if(LOCKED)return;if(Date.now()-ACTIVE>lockMs())lockNow()}
 
 /* ---------- schermate di sblocco e di prima configurazione ---------- */
 function gate(){document.body.classList.add('gated');status('locked');
@@ -514,7 +516,7 @@ function secCard(){const c=GH||{},hist=c.owner?`https://github.com/${encodeURICo
  <h4 class="mt">Sblocco di questo dispositivo</h4><div class="row mt">${DEV&&DEV.pk?'<span class="badge ok">Impronta attiva</span>':'<span class="badge">Impronta non attiva</span>'}${DEV&&DEV.pin?'<span class="badge ok">PIN attivo</span>':'<span class="badge">PIN non attivo</span>'}</div>
  <div class="row mt">${hasWebAuthn()?(DEV&&DEV.pk?'<button class="btn sm ghost" data-act="sec-pkoff" data-confirm>Disattiva impronta</button>':'<button class="btn sm go" data-act="sec-pk">Attiva impronta o Face ID</button>'):''}</div>
  <form data-form="sec-pin" class="mt"><div class="fg"><label class="f">${DEV&&DEV.pin?'Nuovo PIN':'Imposta un PIN'} (almeno 8 caratteri)<input type="password" id="sec-pin1" autocomplete="new-password" minlength="8"></label><label class="f">Ripeti<input type="password" id="sec-pin2" autocomplete="new-password" minlength="8"></label></div><button class="btn sm mt" type="submit">Salva PIN</button></form>
- <label class="f mt">Blocco automatico dopo (minuti)<input type="number" min="1" max="120" data-f="cfg.lockMin" data-num value="${esc(C().lockMin||10)}" style="max-width:8em"></label>
+ <label class="f mt">Blocco automatico dopo (minuti, da 1 a 120)<input type="number" min="1" max="120" data-f="cfg.lockMin" data-num value="${esc(C().lockMin||10)}" style="max-width:8em"></label>
  <h4 class="mt">Codice di recupero</h4>${NEWCODE?`<p class="small">Nuovo codice: salvalo adesso, non verrà più mostrato. Da ora serve questo per aprire i dati su un nuovo dispositivo.</p><div class="code mt">${esc(NEWCODE)}</div><div class="row mt"><button class="btn sm" data-act="sec-codecopy">Copia</button><button class="btn sm" data-act="sec-codekit">Scarica il kit</button><button class="btn sm go" data-act="sec-codedone">L’ho salvato</button></div>`:`<p class="small muted">Se l’hai perso, creane uno nuovo finché questo dispositivo è sbloccato. Se temi che qualcuno l’abbia visto, un codice nuovo non basta: segui “Codice compromesso” nella guida alla sicurezza.</p><div class="row mt"><button class="btn sm ghost" data-act="sec-newcode" data-confirm>Crea un nuovo codice di recupero</button></div>`}
  <form data-form="sec-token" class="mt"><label class="f">Nuovo token, quando scade<input type="password" id="sec-token" autocomplete="off" placeholder="github_pat_…"></label><button class="btn sm mt" type="submit">Aggiorna token</button></form>
  <p class="mt"><button class="btn sm ghost" data-act="sec-wipe" data-confirm>Cancella i dati da questo dispositivo</button></p>
@@ -681,7 +683,7 @@ function bind(){
  document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.open)OPEN[d.dataset.open]=d.open},true);
  document.addEventListener('focusout',()=>{if(PEND)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select'))){PEND=false;render()}},60)});
  window.addEventListener('hashchange',onHash);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){HIDDEN=Date.now();flushAll()}else if(!LOCKED&&HIDDEN&&Date.now()-HIDDEN>Math.min(5,C().lockMin||10)*60000)lockNow()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){HIDDEN=Date.now();flushAll()}else if(!LOCKED&&HIDDEN&&Date.now()-HIDDEN>Math.min(5*60000,lockMs()))lockNow()});
  window.addEventListener('pagehide',flushAll);
  let lw=window.innerWidth;window.addEventListener('resize',()=>{if(VIEW==='routine'&&(lw<560)!==(window.innerWidth<560)){lw=window.innerWidth;soft()}});
 }
