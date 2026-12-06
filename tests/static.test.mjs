@@ -96,6 +96,12 @@ for (const wf of readdirSync(join(ROOT, '.github/workflows')).filter((f) => /\.y
 }
 ok('workflow: azioni fissate allo SHA, permessi minimi');
 
+// 5f. L'indirizzo dell'app nei documenti è quello vero (un dominio sbagliato potrebbe essere registrato da altri)
+for (const doc of ['README.md', 'docs/GUIDA.md', 'docs/SICUREZZA.md']) {
+  for (const [d] of read(doc).matchAll(/[\w-]+\.github\.io/gi)) assert.equal(d.toLowerCase(), 'charttowercorpprod.github.io', `${doc}: dominio Pages sbagliato ${d}`);
+}
+ok('indirizzo dell\'app corretto nei documenti');
+
 // 6. Nessun dato personale, chiave o token nel repository pubblico
 const SKIP = new Set(['.git', 'node_modules']);
 const files = [];
