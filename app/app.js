@@ -689,7 +689,7 @@ function bind(){
  let lw=window.innerWidth;window.addEventListener('resize',()=>{if(VIEW==='routine'&&(lw<560)!==(window.innerWidth<560)){lw=window.innerWidth;soft()}});
 }
 // mai dentro la pagina di un altro sito (clickjacking): la CSP in <meta> non può vietarlo, GitHub Pages nemmeno
-function boot(){if(window.top!==window.self){const v=$('#view');if(v)v.textContent='Il quaderno si apre solo nella sua pagina, non dentro un altro sito.';return}bind();
+function boot(){if(window.top!==window.self){document.body.classList.add('gated');const v=$('#view');if(v)v.textContent='Il quaderno si apre solo nella sua pagina, non dentro un altro sito.';return}bind();
  if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
  LOCKED=true;draw();
  window.addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!LOCKED)sync()})}
