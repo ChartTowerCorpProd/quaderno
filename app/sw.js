@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || u.hostname === 'api.github.com') return;
   if (u.origin === self.location.origin) {
     // prima la rete (così ricevi gli aggiornamenti dell'app), poi la copia salvata
-    // se la rete non risponde, o rimanda al login di Cloudflare Access, usa la copia salvata
+    // se la rete non risponde, o la risposta non è valida (errore o reindirizzamento), usa la copia salvata
     e.respondWith(fetch(req).then(r => {
       if (r.ok && !r.redirected && r.type === 'basic') { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r; }
       return caches.match(req).then(c => c || r);
