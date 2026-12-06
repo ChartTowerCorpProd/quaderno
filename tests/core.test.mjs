@@ -47,6 +47,13 @@ const rem = { r: { a: '06:45' }, q: { bene: 'pazienza' } };
 assert.equal(JSON.stringify(QB.merge3(base, loc, rem)), JSON.stringify({ r: { a: '06:45', b: '07:30' }, q: { bene: 'pazienza' } })); ok('modifiche di due dispositivi unite');
 assert.equal(JSON.stringify(QB.merge3({ r: { a: 1, b: 1 } }, { r: { a: 1 } }, { r: { a: 1, b: 1 } })), JSON.stringify({ r: { a: 1 } })); ok('spunta tolta su un dispositivo resta tolta');
 
+// dati letti da file o dal repository: nessuna chiave che tocchi i prototipi
+const letto = QB.parseJSON('{"a":1,"__proto__":{"inquinato":true},"b":{"constructor":{"prototype":{"x":1}},"c":2}}');
+assert.equal(letto.a, 1); assert.equal(letto.b.c, 2); assert.equal(letto.inquinato, undefined);
+assert.deepEqual(Object.keys(letto), ['a', 'b']); assert.deepEqual(Object.keys(letto.b), ['c']); ok('JSON letto senza __proto__ / constructor / prototype');
+const unito = QB.merge3({}, JSON.parse('{"a":1,"__proto__":{"y":1}}'), { b: 2 });
+assert.equal(unito.y, undefined); assert.equal(unito.a, 1); assert.equal(unito.b, 2); ok('unione a tre vie ignora __proto__');
+
 // percorsi dei file nel repository dei dati: ogni file scritto dall'app viene riconosciuto in lettura
 assert.equal(QB.tradeFile('2026-11-30'), 'dati/trade-2026-11.enc'); assert.equal(QB.kindOf(QB.tradeFile('2026-11-30')), 'trades');
 assert.equal(QB.dayFile('2026-12-06'), 'dati/giorni-2026-12.enc'); assert.equal(QB.kindOf(QB.dayFile('2026-12-06')), 'days');

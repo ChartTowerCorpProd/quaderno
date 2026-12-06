@@ -71,7 +71,7 @@ const originLabel=t=>{if(!t.strat)return 'Origine da indicare';if(t.strat==='-')
 const needsCtx=t=>t.stato!=='skip'&&(!t.strat||(t.strat==='-'&&!t.motivo)||String(t.ctx||'').trim().length<10);
 /* ---------- state ---------- */
 const S={cfg:null,days:{},trades:{},snaps:{},book:{},coach:{},note:{text:''}};
-function mergeCfg(doc){const c=clone(DEF);if(doc&&typeof doc==='object'){for(const k of Object.keys(doc)){const v=doc[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]))c[k]=Object.assign(c[k],clone(v));else c[k]=clone(v)}}return c}
+function mergeCfg(doc){const c=clone(DEF);if(doc&&typeof doc==='object'){for(const k of Object.keys(doc)){if(!QB.safeKey(k))continue;const v=doc[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]))c[k]=Object.assign(c[k],clone(v));else c[k]=clone(v)}}return c}
 S.cfg=mergeCfg(null);
 const C=()=>S.cfg;
 let NOTE_EDIT=false,VIEW='oggi',CUR=today(),FORM=false,TF=null,ET='lm',DTAB='pag',RSEL='',CHED=null,CM=today().slice(0,7),NEQ='',PEND=false,RQ=0,ROS=[],AFTER=[],IMPORTING=false;
@@ -86,7 +86,7 @@ const OPEN={};
 const DK='qb-dispositivo-v2',VK='qb-cassaforte-v2',KEYFILE='chiave.json',PRF_IN=QB.utf8('quaderno-di-bordo/prf/v1');
 let NEWCODE='';
 // accetta un nuovo chiave.json solo se la prova, legata al suo "recupero", è stata scritta con la chiave dati (un token rubato da solo non basta)
-async function adoptKeyfile(sha){try{const kf=JSON.parse(b64dec((await gh('GET','/git/blobs/'+sha)).content));if(!DEV||!kf.recupero||deq(kf.recupero,DEV.rec))return;if(!await QB.checkKeyProof(DEK,kf))return;DEV.rec=kf.recupero;saveDev()}catch(e){}}
+async function adoptKeyfile(sha){try{const kf=QB.parseJSON(b64dec((await gh('GET','/git/blobs/'+sha)).content));if(!DEV||!kf.recupero||deq(kf.recupero,DEV.rec))return;if(!await QB.checkKeyProof(DEK,kf))return;DEV.rec=kf.recupero;saveDev()}catch(e){}}
 let DEV=null;try{DEV=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}
 let DEK=null,LOCKED=true,GH=null,SETUP=null;
 let SH={},HEAD='',LAST=0,SYNCING=false,STT=0,CST=0,ERRMSG='',AGAIN=false,STK='local',ACTIVE=Date.now(),HIDDEN=0,SYNCI=0;
@@ -107,7 +107,7 @@ function flushAll(){const p=cacheStoreNow();if(connected()&&DIRTY.size){clearTim
 function cacheStore(){clearTimeout(CST);CST=setTimeout(cacheStoreNow,300)}
 let CQ=Promise.resolve();
 function cacheStoreNow(){clearTimeout(CST);if(!DEK)return CQ;const key=DEK,txt=JSON.stringify({S,SH,HEAD,LAST,BASE,DIRTY:[...DIRTY.keys()],GH});CQ=CQ.then(()=>QB.sealText(key,txt,'cassaforte-dispositivo')).then(b=>{try{localStorage.setItem(VK,JSON.stringify(b))}catch(e){toast('Memoria del dispositivo piena: sincronizza ed esporta un backup')}}).catch(()=>{});return CQ}
-async function cacheLoad(){const raw=localStorage.getItem(VK);if(!raw)return;const o=JSON.parse(await QB.openText(DEK,JSON.parse(raw),'cassaforte-dispositivo'));const s=o.S||{};S.cfg=mergeCfg(s.cfg);for(const k of ['days','trades','snaps','book','coach'])S[k]=s[k]||{};S.note=s.note&&typeof s.note==='object'?s.note:{text:''};SH=o.SH||{};HEAD=o.HEAD||'';LAST=o.LAST||0;if(o.BASE)BASE=o.BASE;(o.DIRTY||[]).forEach(mark);GH=o.GH||null}
+async function cacheLoad(){const raw=localStorage.getItem(VK);if(!raw)return;const o=QB.parseJSON(await QB.openText(DEK,JSON.parse(raw),'cassaforte-dispositivo'));const s=o.S||{};S.cfg=mergeCfg(s.cfg);for(const k of ['days','trades','snaps','book','coach'])S[k]=s[k]||{};S.note=s.note&&typeof s.note==='object'?s.note:{text:''};SH=o.SH||{};HEAD=o.HEAD||'';LAST=o.LAST||0;if(o.BASE)BASE=o.BASE;(o.DIRTY||[]).forEach(mark);GH=o.GH||null}
 const pick=(o,f)=>{const r={};Object.keys(o).sort().forEach(k=>{if(f(k,o[k]))r[k]=o[k]});return r};
 function plainOf(p){let m;if(p==='dati/config.enc')return S.cfg;if(p==='dati/conti.enc')return pick(S.snaps,()=>true);if(p==='dati/libro.enc')return pick(S.book,()=>true);if(p==='dati/mentore.enc')return pick(S.coach,()=>true);if(p==='dati/note.enc')return S.note;
  if((m=p.match(/^dati\/giorni-(\d{4}-\d{2})\.enc$/)))return pick(S.days,k=>k.startsWith(m[1]));if((m=p.match(/^dati\/trade-(\d{4}-\d{2})\.enc$/)))return pick(S.trades,(k,t)=>!!(t.d&&t.d.startsWith(m[1])));return {}}
@@ -127,7 +127,7 @@ async function pull(head){const tr=await gh('GET','/git/trees/'+head.tree+'?recu
  for(const it of tr.tree||[])if(it.type==='blob')nsh[it.path]=it.sha;
  for(const [p,sha] of Object.entries(nsh)){if(SH[p]===sha)continue;if(p===KEYFILE){await adoptKeyfile(sha);continue}const kind=kindOf(p);if(!kind)continue;
   const txt=b64dec((await gh('GET','/git/blobs/'+sha)).content);if(kind==='mt5'){csv.push(txt);continue}
-  let o;try{o=JSON.parse(await QB.openText(DEK,JSON.parse(txt),p))}catch(e){ERRMSG='File non decifrabile: '+p;continue}
+  let o;try{o=QB.parseJSON(await QB.openText(DEK,JSON.parse(txt),p))}catch(e){ERRMSG='File non decifrabile: '+p;continue}
   if(kind==='cfg'||kind==='note')ch=mergeOne(kind,o)||ch;else ch=mergeColl(kind,o)||ch}
  SH=nsh;for(const f of wanted())if(!nsh[f])mark(f);
  for(const t of csv)await importMT5(t,false);
@@ -199,7 +199,7 @@ const FORMS={
  'su-conn':async f=>{const c={owner:$('#su-owner').value.trim(),repo:$('#su-repo').value.trim(),branch:$('#su-branch').value.trim()||'main',token:$('#su-token').value.trim()};Object.assign(SETUP,{owner:c.owner,repo:c.repo,branch:c.branch});msg('su-msg','Controllo il repository…');
   try{const info=await gh('GET','',null,c);if(info&&info.private===false){msg('su-msg','Il repository è pubblico: per i dati serve un repository privato.');return}}
   catch(e){msg('su-msg',e.status===401?'Token non valido.':e.status===404?'Repository non trovato: controlla nome e permessi del token.':e.status===403?'Accesso negato: il token deve essere approvato dall’organizzazione o non ha il permesso Contents.':'Collegamento non riuscito: '+(e.message||e));return}
-  SETUP.conn=c;try{const k=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(c.branch),null,c);SETUP.keyfile=JSON.parse(b64dec(k.content));SETUP.step='code'}catch(e){if(e.status!==404){msg('su-msg','Non riesco a leggere la chiave: '+(e.message||e));return}SETUP.dek=QB.newDataKey();SETUP.code=QB.recoveryCode();SETUP.step='new'}render()},
+  SETUP.conn=c;try{const k=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(c.branch),null,c);SETUP.keyfile=QB.parseJSON(b64dec(k.content));SETUP.step='code'}catch(e){if(e.status!==404){msg('su-msg','Non riesco a leggere la chiave: '+(e.message||e));return}SETUP.dek=QB.newDataKey();SETUP.code=QB.recoveryCode();SETUP.step='new'}render()},
  'su-code':async f=>{const code=QB.normCode($('#su-code').value);msg('su-msg','Apro la cassaforte…');try{SETUP.dek=await QB.unwrapWithSecret(SETUP.keyfile.recupero,code,'chiave-dati/recupero');SETUP.rec=SETUP.keyfile.recupero;SETUP.step='device';render()}catch(e){msg('su-msg','Codice non corretto.')}},
  'su-new':async f=>{if($('#su-last').value.trim().toUpperCase()!==SETUP.code.slice(-5)){msg('su-msg','Gli ultimi 5 caratteri non corrispondono.');return}msg('su-msg','Creo la cassaforte…');
   const rec=await QB.wrapWithSecret(SETUP.dek,SETUP.code,'chiave-dati/recupero'),kf={app:'quaderno-di-bordo',v:1,creata:new Date().toISOString(),cifratura:'AES-256-GCM; chiave dati avvolta con PBKDF2-HMAC-SHA-256',recupero:rec,prova:await QB.keyProof(SETUP.dek,rec)};
@@ -413,7 +413,7 @@ function mirrorSec(T,E,from){const ER=E.filter(t=>t.R!=null),fs=mirror(ER);
 function motiviCard(ER){const a=MOTIVI.map(m=>({m,s:stats(ER.filter(t=>t.strat==='-'&&t.motivo===m))})).filter(x=>x.s.n);return `<div class="card"><span class="lbl">Fuori checklist, per motivo</span>${a.length?`<div class="scroll mt"><table class="stack"><thead><tr><th>Motivo</th><th class="n">Trade</th><th class="n">Vinti</th><th class="n">R medio</th><th class="n">Somma R</th></tr></thead><tbody>${a.map(x=>`<tr><td data-l="Motivo">${esc(x.m)}</td><td class="n" data-l="Trade">${x.s.n}</td><td class="n" data-l="Vinti">${pc(x.s.win)}</td><td class="n ${cls(x.s.avg)}" data-l="R medio">${fR(x.s.avg)}</td><td class="n ${cls(x.s.sum)}" data-l="Somma R">${fR(x.s.sum)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted mt">Nessun trade fuori checklist: è il risultato migliore.</p>'}</div>`}
 const arrS=x=>Array.isArray(x)?x.map(v=>typeof v==='string'?v:(v&&typeof v==='object'?Object.values(v).join(' — '):String(v))).filter(Boolean):(x?[String(x)]:[]);
 const blk=(t,a)=>{a=arrS(a);return a.length?`<div><h4>${t}</h4><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''};
-const pj=t=>{if(!t)return null;const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;try{return JSON.parse(t.slice(a,b+1))}catch(e){return null}};
+const pj=t=>{if(!t)return null;const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;try{return QB.parseJSON(t.slice(a,b+1))}catch(e){return null}};
 function coachData(P){const from=addD(today(),-P+1),cut=(s,n)=>{s=String(s||'').trim();return s.length>n?s.slice(0,n)+'…':s},giorni=[];
  for(let d=from;d<=today();d=addD(d,1)){const D=S.days[d];if(!D)continue;giorni.push({data:d,giorno:GG[parse(d).getDay()],routine_pct:Math.round(rp(d)*100),umore:D.mood??null,energia:D.energy??null,sonno_ore:D.sleep??null,pregi:D.good||[],errori:D.err||[],pregio:cut(D.q&&D.q.bene,200),errore:cut(D.q&&D.q.err,200),gestione:cut(D.q&&D.q.gest,200),pagina:cut(D.page,350),nota:cut(D.note,150)})}
  const trade=tlist().filter(t=>t.d>=from).reverse().map(t=>({data:t.d,ora:t.h,conto:t.acct==='pers'?'personale €':'axi $',strumento:t.sym,dir:t.dir,origine:originLabel(t),motivo_fuori_checklist:t.motivo||null,contesto:cut(t.ctx,200),stato:t.stato==='skip'?'scartato':'eseguito',checklist_completa:!!t.chkOk,rr_pianificato:t.rr??null,esito:t.esito,R:t.R??null,pnl:t.pnl??null,emozione:t.emo||null,errori:t.err||[],pregi:t.good||[],nota:cut(t.note,150)}));
@@ -529,7 +529,7 @@ function download(name,data,mime){try{const u=URL.createObjectURL(new Blob([data
 function exportXLSX(){try{const clean=r=>r.map(row=>row.map(v=>v==null?'':v));
  const bytes=QB.xlsx([{name:'Trade',rows:clean(tradeRows())},{name:'Giornate',rows:clean(dayRows())},{name:'Conti',rows:clean(contiRows())},{name:'Checklist',rows:clean([['checklist','punto','tipo']].concat(...C().checklists.map(c=>c.items.map(i=>[c.name,i.x,i.g==='req'?'obbligatorio':i.g==='or'?'alternativo':'facoltativo']))))}]);
  download('quaderno-di-bordo-'+today()+'.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('Excel pronto: è in chiaro, conservalo con cura')}catch(e){console.error(e);toast('Non sono riuscito a creare l’Excel')}}
-function importBackup(txt){let o;try{o=typeof txt==='string'?JSON.parse(txt):txt}catch(e){toast('File non valido');return false}if(!o||typeof o!=='object'){toast('File non valido');return false}
+function importBackup(txt){let o;try{o=typeof txt==='string'?QB.parseJSON(txt):txt}catch(e){toast('File non valido');return false}if(!o||typeof o!=='object'){toast('File non valido');return false}
  if(o.cfg&&typeof o.cfg==='object'){S.cfg=mergeCfg(Object.assign({},o.cfg,{upd:Date.now()}));mark('dati/config.enc')}
  if(o.note){const tx=typeof o.note==='string'?o.note:o.note.text;if(tx){S.note={text:String(tx),upd:Date.now()};mark('dati/note.enc')}}
  for(const k of ['days','trades','snaps','book','coach'])if(o[k]&&typeof o[k]==='object')for(const [id,r] of Object.entries(o[k])){if(!r||typeof r!=='object')continue;const l=S[k][id];if(!l||(r.upd||0)>=(l.upd||0))S[k][id]=r}
@@ -622,7 +622,7 @@ const ACT={
  'sec-pkoff':()=>{if(!DEV.pin){toast('Prima imposta un PIN, così non resti chiuso fuori');return}DEV.pk=null;saveDev();render()},
  'sec-newcode':async()=>{if(!connected()||!navigator.onLine){toast('Serve la connessione al repository dei dati');return}
   const code=QB.recoveryCode(),rec=await QB.wrapWithSecret(DEK,code,'chiave-dati/recupero');
-  try{const cur=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(GH.branch||'main'));const kf=JSON.parse(b64dec(cur.content));kf.recupero=rec;kf.prova=await QB.keyProof(DEK,rec);kf.aggiornata=new Date().toISOString();
+  try{const cur=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(GH.branch||'main'));const kf=QB.parseJSON(b64dec(cur.content));kf.recupero=rec;kf.prova=await QB.keyProof(DEK,rec);kf.aggiornata=new Date().toISOString();
    await gh('PUT','/contents/'+KEYFILE,{message:'Nuovo codice di recupero',content:b64enc(JSON.stringify(kf,null,1)+'\n'),branch:GH.branch||'main',sha:cur.sha})}catch(e){toast('Non riesco ad aggiornare la chiave: '+(e.message||e));return}
   DEV.rec=rec;saveDev();NEWCODE=code;render();sync()},
  'sec-codecopy':async()=>{try{await navigator.clipboard.writeText(NEWCODE);toast('Codice copiato: incollalo nel gestore password')}catch(e){toast('Copia non riuscita: trascrivilo')}},
@@ -630,7 +630,7 @@ const ACT={
  'sec-codedone':()=>{NEWCODE='';render()},
  'sec-wipe':async()=>{await flushAll();await wipeDevice()}
 };
-function setP(o,p,v){const ks=p.split('.');let x=o;for(let i=0;i<ks.length-1;i++){const k=ks[i];if(typeof x[k]!=='object'||x[k]===null)x[k]={};x=x[k]}x[ks[ks.length-1]]=v}
+function setP(o,p,v){const ks=p.split('.');if(!ks.every(QB.safeKey))return;let x=o;for(let i=0;i<ks.length-1;i++){const k=ks[i];if(typeof x[k]!=='object'||x[k]===null)x[k]={};x=x[k]}x[ks[ks.length-1]]=v}
 function apply(f,v,delay){const i=f.indexOf('.'),root=f.slice(0,i),p=f.slice(i+1);
  if(root==='day'){const d=CUR;setP(day(d),p,v);saveDay(d,delay)}
  else if(root==='cfg'){setP(S.cfg,p,v);saveCfg(delay);if(p.startsWith('mt5.map.'))remap(p.slice(8),v)}

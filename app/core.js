@@ -58,6 +58,10 @@
   function recoveryCode() { const r = rnd(25); let s = ''; for (let i = 0; i < 25; i++) { s += B32[r[i] & 31]; if (i % 5 === 4 && i < 24) s += '-'; } return s; }
   const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{5})(?=.)/g, '$1-');
 
+  /* ---------- dati letti da file o dal repository: mai chiavi che tocchino i prototipi ---------- */
+  const safeKey = k => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
+  const parseJSON = t => JSON.parse(t, (k, v) => safeKey(k) ? v : undefined);
+
   /* ---------- unione a tre vie (base, locale, remoto) ---------- */
   const deq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const clone = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
@@ -66,7 +70,7 @@
     if (deq(r, b) || deq(l, r)) return l;
     if (l && r && typeof l === 'object' && typeof r === 'object' && !Array.isArray(l) && !Array.isArray(r)) {
       const o = {}, bb = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
-      for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) { const v = merge3(bb[k], l[k], r[k]); if (v !== undefined) o[k] = v; }
+      for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) { if (!safeKey(k)) continue; const v = merge3(bb[k], l[k], r[k]); if (v !== undefined) o[k] = v; }
       return o;
     }
     return l;
@@ -165,5 +169,5 @@
     return zip(files.map(([name, d]) => ({ name, data: utf8(d) })));
   }
 
-  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, deq, clone, merge3, FILE, dayFile, tradeFile, kindOf, esc, md, crc32, zip, xlsx });
+  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, safeKey, parseJSON, deq, clone, merge3, FILE, dayFile, tradeFile, kindOf, esc, md, crc32, zip, xlsx });
 })(typeof window !== 'undefined' ? window : globalThis);
