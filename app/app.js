@@ -85,9 +85,8 @@ const OPEN={};
 /* ---------- cassaforte: dati cifrati sul dispositivo e nel repository ---------- */
 const DK='qb-dispositivo-v2',VK='qb-cassaforte-v2',KEYFILE='chiave.json',PRF_IN=QB.utf8('quaderno-di-bordo/prf/v1');
 let NEWCODE='';
-// prova che chi ha scritto chiave.json conosceva la chiave dati (un token rubato da solo non basta)
-const keyProof=dek=>QB.sealText(dek,'chiave-ok',KEYFILE+'#prova');
-async function adoptKeyfile(sha){try{const kf=JSON.parse(b64dec((await gh('GET','/git/blobs/'+sha)).content));if(!DEV||!kf.recupero||deq(kf.recupero,DEV.rec)||!kf.prova)return;if(await QB.openText(DEK,kf.prova,KEYFILE+'#prova')!=='chiave-ok')return;DEV.rec=kf.recupero;saveDev()}catch(e){}}
+// accetta un nuovo chiave.json solo se la prova, legata al suo "recupero", è stata scritta con la chiave dati (un token rubato da solo non basta)
+async function adoptKeyfile(sha){try{const kf=JSON.parse(b64dec((await gh('GET','/git/blobs/'+sha)).content));if(!DEV||!kf.recupero||deq(kf.recupero,DEV.rec))return;if(!await QB.checkKeyProof(DEK,kf))return;DEV.rec=kf.recupero;saveDev()}catch(e){}}
 let DEV=null;try{DEV=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}
 let DEK=null,LOCKED=true,GH=null,SETUP=null;
 let SH={},HEAD='',LAST=0,SYNCING=false,STT=0,CST=0,ERRMSG='',AGAIN=false,STK='local',ACTIVE=Date.now(),HIDDEN=0,SYNCI=0;
@@ -202,7 +201,7 @@ const FORMS={
   SETUP.conn=c;try{const k=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(c.branch),null,c);SETUP.keyfile=JSON.parse(b64dec(k.content));SETUP.step='code'}catch(e){if(e.status!==404){msg('su-msg','Non riesco a leggere la chiave: '+(e.message||e));return}SETUP.dek=QB.newDataKey();SETUP.code=QB.recoveryCode();SETUP.step='new'}render()},
  'su-code':async f=>{const code=QB.normCode($('#su-code').value);msg('su-msg','Apro la cassaforte…');try{SETUP.dek=await QB.unwrapWithSecret(SETUP.keyfile.recupero,code,'chiave-dati/recupero');SETUP.rec=SETUP.keyfile.recupero;SETUP.step='device';render()}catch(e){msg('su-msg','Codice non corretto.')}},
  'su-new':async f=>{if($('#su-last').value.trim().toUpperCase()!==SETUP.code.slice(-5)){msg('su-msg','Gli ultimi 5 caratteri non corrispondono.');return}msg('su-msg','Creo la cassaforte…');
-  const rec=await QB.wrapWithSecret(SETUP.dek,SETUP.code,'chiave-dati/recupero'),kf={app:'quaderno-di-bordo',v:1,creata:new Date().toISOString(),cifratura:'AES-256-GCM; chiave dati avvolta con PBKDF2-HMAC-SHA-256',recupero:rec,prova:await keyProof(SETUP.dek)};
+  const rec=await QB.wrapWithSecret(SETUP.dek,SETUP.code,'chiave-dati/recupero'),kf={app:'quaderno-di-bordo',v:1,creata:new Date().toISOString(),cifratura:'AES-256-GCM; chiave dati avvolta con PBKDF2-HMAC-SHA-256',recupero:rec,prova:await QB.keyProof(SETUP.dek,rec)};
   try{await getHead(SETUP.conn);await gh('PUT','/contents/'+KEYFILE,{message:'Cassaforte creata',content:b64enc(JSON.stringify(kf,null,1)+'\n'),branch:SETUP.conn.branch},SETUP.conn)}catch(e){msg('su-msg','Non riesco a scrivere nel repository: '+(e.status===403?'il token non ha il permesso Contents in scrittura.':(e.message||e)));return}
   SETUP.rec=rec;SETUP.code='';SETUP.step='seed';render()},
  'su-pin':async f=>{const a=$('#su-pin1').value,b=$('#su-pin2').value;if(a.length<8){msg('su-msg','Almeno 8 caratteri.');return}if(a!==b){msg('su-msg','I due PIN non coincidono.');return}msg('su-msg','');SETUP.pin=await QB.wrapWithSecret(SETUP.dek,a,'chiave-dati/pin');render()},
@@ -622,7 +621,7 @@ const ACT={
  'sec-pkoff':()=>{if(!DEV.pin){toast('Prima imposta un PIN, così non resti chiuso fuori');return}DEV.pk=null;saveDev();render()},
  'sec-newcode':async()=>{if(!connected()||!navigator.onLine){toast('Serve la connessione al repository dei dati');return}
   const code=QB.recoveryCode(),rec=await QB.wrapWithSecret(DEK,code,'chiave-dati/recupero');
-  try{const cur=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(GH.branch||'main'));const kf=JSON.parse(b64dec(cur.content));kf.recupero=rec;kf.prova=await keyProof(DEK);kf.aggiornata=new Date().toISOString();
+  try{const cur=await gh('GET','/contents/'+KEYFILE+'?ref='+encodeURIComponent(GH.branch||'main'));const kf=JSON.parse(b64dec(cur.content));kf.recupero=rec;kf.prova=await QB.keyProof(DEK,rec);kf.aggiornata=new Date().toISOString();
    await gh('PUT','/contents/'+KEYFILE,{message:'Nuovo codice di recupero',content:b64enc(JSON.stringify(kf,null,1)+'\n'),branch:GH.branch||'main',sha:cur.sha})}catch(e){toast('Non riesco ad aggiornare la chiave: '+(e.message||e));return}
   DEV.rec=rec;saveDev();NEWCODE=code;render();sync()},
  'sec-codecopy':async()=>{try{await navigator.clipboard.writeText(NEWCODE);toast('Codice copiato: incollalo nel gestore password')}catch(e){toast('Copia non riuscita: trascrivilo')}},

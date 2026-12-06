@@ -44,6 +44,15 @@
   }
   const unwrapWithSecret = async (w, secret, label) => open(await passKey(secret, fromB64(w.salt), w.iter || ITER), w, label);
 
+  /* prova di chiave.json: dimostra che chi ha scritto il file conosceva la chiave dati.
+     È legata a tutto il contenuto di "recupero" (AAD), quindi non si può copiare accanto a un recupero diverso. */
+  const proofAad = rec => 'chiave.json#prova:' + JSON.stringify(['kdf', 'iter', 'salt', 'v', 'alg', 'iv', 'ct'].map(k => (rec && rec[k]) ?? null));
+  const keyProof = (dek, rec) => sealText(dek, 'chiave-ok', proofAad(rec));
+  async function checkKeyProof(dek, kf) {
+    if (!kf || !kf.recupero || !kf.prova) return false;
+    try { return await openText(dek, kf.prova, proofAad(kf.recupero)) === 'chiave-ok'; } catch (e) { return false; }
+  }
+
   /* codice di recupero: 25 simboli da 5 bit = 125 bit casuali, senza caratteri ambigui */
   const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function recoveryCode() { const r = rnd(25); let s = ''; for (let i = 0; i < 25; i++) { s += B32[r[i] & 31]; if (i % 5 === 4 && i < 24) s += '-'; } return s; }
@@ -144,5 +153,5 @@
     return zip(files.map(([name, d]) => ({ name, data: utf8(d) })));
   }
 
-  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, recoveryCode, normCode, deq, clone, merge3, esc, md, crc32, zip, xlsx });
+  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, deq, clone, merge3, esc, md, crc32, zip, xlsx });
 })(typeof window !== 'undefined' ? window : globalThis);

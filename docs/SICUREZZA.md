@@ -49,9 +49,10 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 - Dopo 10 tentativi sbagliati l'app cancella i dati locali.
 
 **Modifica di `chiave.json`**
-- Il file contiene una prova cifrata con la chiave dati.
-- I dispositivi accettano una nuova versione solo se la prova è valida.
+- Il file contiene una prova cifrata con la chiave dati e legata a tutto il contenuto della chiave avvolta (`recupero`).
+- I dispositivi accettano una nuova versione solo se la prova è valida per quel contenuto: una prova copiata da un'altra versione del file viene rifiutata.
 - Chi ruba un token può scrivere nel repository ma non conosce la chiave dati, quindi non può sostituire il codice di recupero.
+- Può solo rimettere una versione precedente e autentica di `chiave.json`, che è comunque già nello storico: vedi *Limiti noti*, punto 7.
 
 **Perché solo crittografia simmetrica**
 - Gli attacchi quantistici e la migrazione verso algoritmi post-quantistici riguardano soprattutto la crittografia a chiave pubblica (RSA, curve ellittiche), usata per scambiare chiavi e firmare.

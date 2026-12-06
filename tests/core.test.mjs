@@ -27,6 +27,15 @@ const w = await QB.wrapWithSecret(dek, code, 'chiave-dati/recupero');
 assert.equal(w.iter, 600000);
 assert.deepEqual([...await QB.unwrapWithSecret(w, code, 'chiave-dati/recupero')], [...dek]); ok('chiave dati recuperata con il codice');
 await assert.rejects(QB.unwrapWithSecret(w, QB.recoveryCode(), 'chiave-dati/recupero')); ok('codice sbagliato: rifiutato');
+
+// prova di chiave.json: legata al "recupero", non si può copiare accanto a un recupero scritto da altri
+const kf = { recupero: w, prova: await QB.keyProof(dek, w) };
+assert.equal(await QB.checkKeyProof(dek, kf), true); ok('prova di chiave.json valida');
+const altroRec = await QB.wrapWithSecret(QB.newDataKey(), QB.recoveryCode(), 'chiave-dati/recupero');
+assert.equal(await QB.checkKeyProof(dek, { recupero: altroRec, prova: kf.prova }), false); ok('prova copiata accanto a un altro recupero: rifiutata');
+assert.equal(await QB.checkKeyProof(dek, { recupero: { ...w, ct: altroRec.ct }, prova: kf.prova }), false); ok('recupero modificato: rifiutato');
+assert.equal(await QB.checkKeyProof(QB.newDataKey(), kf), false); ok('prova verificata con un\'altra chiave dati: rifiutata');
+assert.equal(await QB.checkKeyProof(dek, { recupero: w }), false); ok('prova mancante: rifiutata');
 const prfOut = QB.rnd(32), salt = QB.rnd(16);
 const k1 = await QB.prfKey(prfOut, salt), k2 = await QB.prfKey(prfOut, salt);
 assert.deepEqual([...k1], [...k2]); ok('chiave da impronta deterministica');

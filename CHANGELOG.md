@@ -13,6 +13,6 @@ Prima versione pubblicata.
 - Diario, libro degli errori e dei punti di forza, analisi per origine del trade, pulsante "Copia per Claude".
 - Importazione automatica da MetaTrader 5 tramite l'EA `ea/QuadernoExport.mq5` (ultimi 30 giorni).
 - Cassaforte: dati cifrati end-to-end (AES-256-GCM) nel repository privato, sblocco con impronta (passkey) o PIN, codice di recupero, blocco automatico.
-- Nuovo codice di recupero creabile da un dispositivo sbloccato; la chiave è firmata con la chiave dati, per cui un token rubato da solo non può sostituirla.
+- Nuovo codice di recupero creabile da un dispositivo sbloccato. `chiave.json` contiene una prova cifrata con la chiave dati e legata al codice avvolto: un token rubato da solo non può sostituirlo.
 - Funziona offline e si installa su PC, iPhone e Android.
 - Esportazione Excel e backup completo.
