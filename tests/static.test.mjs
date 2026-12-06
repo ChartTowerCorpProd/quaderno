@@ -28,6 +28,9 @@ for (const [k, v] of Object.entries(dir)) if (k !== 'connect-src') for (const s 
 assert.doesNotMatch(html, /<link\b[^>]*href="https?:/i, 'risorsa esterna caricata da index.html');
 ok('CSP presente e restrittiva, nessun host esterno oltre api.github.com');
 assert.match(html, /<meta name="referrer" content="no-referrer">/); ok('referrer disattivato');
+assert.match(html, /<html lang="it" translate="no">/, 'manca translate="no"');
+assert.match(html, /<meta name="google" content="notranslate">/, 'manca <meta name="google" content="notranslate">');
+ok('traduzione automatica disattivata (il testo non va a servizi di traduzione)');
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length >= 2);
 for (const [, attrs, body] of scripts) {

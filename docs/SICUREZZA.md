@@ -68,6 +68,7 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 
 - **Content Security Policy** severa: solo script dell'app stessa, nessuno script inline, nessun carattere né foglio di stile esterno, connessioni solo verso `api.github.com`, nessun `eval`, nessun form verso l'esterno, referrer disattivato.
 - L'app non si avvia se un altro sito la carica dentro la propria pagina (protezione dal *clickjacking*).
+- La pagina chiede al browser di non tradurla (`translate="no"`): la traduzione automatica manderebbe a un servizio esterno il testo visibile, dati compresi. Se un browser la propone comunque, rifiuta e scegli *Non tradurre mai questo sito*.
 - Il testo che scrivi viene sempre trattato come testo, mai come codice. Nelle note in Markdown sono ammessi solo link `https://`.
 - Nessuna dipendenza npm, nessun CDN di script, nessuna statistica o tracciamento.
 - Il funzionamento offline mette in cache solo i file dell'app, mai le risposte di GitHub.
