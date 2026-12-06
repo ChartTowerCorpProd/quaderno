@@ -1,0 +1,59 @@
+# Pubblica l'app su GitHub Pages. Parte SOLO a mano:
+#   Actions → "Pubblica l'app" → Run workflow   (oppure: gh workflow run deploy.yml)
+# e solo dal ramo main, dopo aver rifatto i controlli.
+name: Pubblica l'app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  prepara:
+    name: Controlli e pacchetto
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+
+      - name: Controlli
+        run: |
+          node --check app/app.js && node --check app/core.js && node --check app/sw.js
+          node tests/core.test.mjs
+          node tests/static.test.mjs
+
+      - name: Impronte dei file pubblicati
+        run: |
+          cd app
+          sha256sum $(find . -type f | sort) | tee ../impronte-sha256.txt
+          echo "### File pubblicati (SHA-256)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat ../impronte-sha256.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: app
+
+  pubblica:
+    name: Pubblica
+    needs: prepara
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0

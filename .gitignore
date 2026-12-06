@@ -1,0 +1,24 @@
+# Mai nel repository pubblico: dati personali, chiavi, kit di recupero, export
+privato/
+dati/
+mt5/
+*.enc
+chiave.json
+dati-iniziali*.json
+*kit-di-recupero*
+*.xlsx
+*.csv
+.env
+*.pem
+*.key
+
+# Sistema ed editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+node_modules/
+
+# Impostazioni locali degli assistenti (permessi, cronologia)
+.claude/
