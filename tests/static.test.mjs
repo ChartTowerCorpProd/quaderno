@@ -82,6 +82,10 @@ const nonEscapati = [...appSrc.matchAll(/(?:value|data-[\w-]+|title|aria-label)=
 assert.deepEqual(nonEscapati, [], 'attributo con un valore dei dati non escapato: ' + nonEscapati.join(' · '));
 ok('valori dei dati negli attributi sempre escapati');
 
+// 5d. L'app non si avvia dentro la pagina di un altro sito
+assert.match(appSrc, /function boot\(\)\{if\(window\.top!==window\.self\)\{[^}]*return\}/, 'manca il blocco dei frame all\'avvio');
+ok('nessun avvio dentro un frame');
+
 // 6. Nessun dato personale, chiave o token nel repository pubblico
 const SKIP = new Set(['.git', 'node_modules']);
 const files = [];
