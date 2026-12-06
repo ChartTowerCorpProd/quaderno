@@ -86,6 +86,16 @@ ok('valori dei dati negli attributi sempre escapati');
 assert.match(appSrc, /function boot\(\)\{if\(window\.top!==window\.self\)\{[^}]*return\}/, 'manca il blocco dei frame all\'avvio');
 ok('nessun avvio dentro un frame');
 
+// 5e. Workflow: azioni fissate allo SHA del commit, permessi minimi, niente pull_request_target
+for (const wf of readdirSync(join(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f))) {
+  const y = read('.github/workflows/' + wf);
+  for (const [, u] of y.matchAll(/uses:\s*(\S+)/g)) assert.match(u, /^actions\/[\w.-]+@[0-9a-f]{40}$/, `${wf}: azione non di GitHub o non fissata allo SHA: ${u}`);
+  assert.doesNotMatch(y, /pull_request_target|workflow_run/, `${wf}: evento pericoloso`);
+  assert.match(y, /^permissions:\s*\n\s+contents: read\s*$/m, `${wf}: servono permessi minimi in cima al file`);
+  assert.equal((y.match(/actions\/checkout@/g) || []).length, (y.match(/persist-credentials: false/g) || []).length, `${wf}: checkout senza persist-credentials: false`);
+}
+ok('workflow: azioni fissate allo SHA, permessi minimi');
+
 // 6. Nessun dato personale, chiave o token nel repository pubblico
 const SKIP = new Set(['.git', 'node_modules']);
 const files = [];

@@ -77,7 +77,7 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 - Ogni modifica passa da una **pull request** su `quaderno`. Non si può scrivere direttamente su `main` (regola del repository).
 - Il workflow **Controlli** verifica: sintassi, cifratura, unione dei dati, CSP, assenza di script inline, indirizzi esterni ammessi, coerenza della versione e assenza di dati personali, token o codici nei file.
 - La pubblicazione parte solo a mano e solo da `main`. Rifà i controlli e mostra l'impronta SHA-256 di ogni file pubblicato.
-- I workflow usano solo azioni di GitHub, con versione fissata e permessi minimi. Dependabot propone gli aggiornamenti con PR.
+- I workflow usano solo azioni di GitHub, fissate allo SHA del commit (il tag è scritto accanto come commento), con permessi minimi. Dependabot propone gli aggiornamenti con PR.
 - Gli assistenti AI lavorano solo su `quaderno`. Il tuo accesso a GitHub in VS Code e nella riga di comando `gh` vede tutti i repository del tuo account, `quaderno-dati` compreso: per questo le istruzioni (`CLAUDE.md`, `.github/copilot-instructions.md`) vietano di toccare `quaderno-dati` e ogni azione su GitHub richiede la tua conferma.
 
 ## Limiti noti (e come li gestiamo)
