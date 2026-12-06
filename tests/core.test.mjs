@@ -47,6 +47,14 @@ const rem = { r: { a: '06:45' }, q: { bene: 'pazienza' } };
 assert.equal(JSON.stringify(QB.merge3(base, loc, rem)), JSON.stringify({ r: { a: '06:45', b: '07:30' }, q: { bene: 'pazienza' } })); ok('modifiche di due dispositivi unite');
 assert.equal(JSON.stringify(QB.merge3({ r: { a: 1, b: 1 } }, { r: { a: 1 } }, { r: { a: 1, b: 1 } })), JSON.stringify({ r: { a: 1 } })); ok('spunta tolta su un dispositivo resta tolta');
 
+// percorsi dei file nel repository dei dati: ogni file scritto dall'app viene riconosciuto in lettura
+assert.equal(QB.tradeFile('2026-11-30'), 'dati/trade-2026-11.enc'); assert.equal(QB.kindOf(QB.tradeFile('2026-11-30')), 'trades');
+assert.equal(QB.dayFile('2026-12-06'), 'dati/giorni-2026-12.enc'); assert.equal(QB.kindOf(QB.dayFile('2026-12-06')), 'days');
+for (const [k, p] of Object.entries(QB.FILE)) assert.equal(QB.kindOf(p), k);
+assert.equal(QB.kindOf('mt5/12345678.csv'), 'mt5');
+for (const p of ['trade/2026-11.json', 'chiave.json', 'README.md', 'dati/trade-2026-1.enc', '../dati/note.enc']) assert.equal(QB.kindOf(p), null);
+ok('percorsi dei file del repository dati');
+
 // markdown: niente HTML iniettabile
 const h = QB.md('# Titolo\n<script>alert(1)</script> **ok** [x](javascript:alert(1)) [y](https://example.com)');
 assert.ok(!h.includes('<script>') && !h.includes('href="javascript')); assert.ok(h.includes('href="https://example.com"')); ok('markdown sicuro');

@@ -72,6 +72,18 @@
     return l;
   }
 
+  /* ---------- percorsi dei file nel repository dei dati ---------- */
+  const FILE = Object.freeze({ cfg: 'dati/config.enc', snaps: 'dati/conti.enc', book: 'dati/libro.enc', coach: 'dati/mentore.enc', note: 'dati/note.enc' });
+  const dayFile = d => 'dati/giorni-' + String(d).slice(0, 7) + '.enc';      // un file per mese di giornate
+  const tradeFile = d => 'dati/trade-' + String(d).slice(0, 7) + '.enc';     // un file per mese di trade (data del trade)
+  function kindOf(p) {
+    for (const k of Object.keys(FILE)) if (FILE[k] === p) return k;
+    if (/^dati\/giorni-\d{4}-\d{2}\.enc$/.test(p)) return 'days';
+    if (/^dati\/trade-\d{4}-\d{2}\.enc$/.test(p)) return 'trades';
+    if (/^mt5\/[\w.-]+\.csv$/i.test(p)) return 'mt5';
+    return null;
+  }
+
   /* ---------- testo sicuro e markdown essenziale (tutto escapato prima) ---------- */
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function md(src) {
@@ -153,5 +165,5 @@
     return zip(files.map(([name, d]) => ({ name, data: utf8(d) })));
   }
 
-  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, deq, clone, merge3, esc, md, crc32, zip, xlsx });
+  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, deq, clone, merge3, FILE, dayFile, tradeFile, kindOf, esc, md, crc32, zip, xlsx });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -67,6 +67,12 @@ assert.match(js['app/sw.js'], new RegExp(`const CACHE = 'quaderno-${ver.replace(
 assert.match(read('CHANGELOG.md'), new RegExp(`## \\[${ver.replace(/\./g, '\\.')}\\]`), 'CHANGELOG senza la versione ' + ver);
 ok('versione ' + ver + ' coerente');
 
+// 5b. I file da sincronizzare si indicano solo con i percorsi previsti (QB.FILE, QB.dayFile, QB.tradeFile)
+const appSrc = js['app/app.js'];
+assert.doesNotMatch(appSrc, /mark\(\s*['"`][^'"`]*['"`]\s*\+/, 'percorso costruito a mano in mark(): usa QB.dayFile o QB.tradeFile');
+for (const [, p] of appSrc.matchAll(/mark\(\s*'([^']*)'\s*\)/g)) assert.match(p, /^dati\/(config|conti|libro|mentore|note)\.enc$/, 'percorso non previsto in mark(): ' + p);
+ok('percorsi dei file da sincronizzare coerenti');
+
 // 6. Nessun dato personale, chiave o token nel repository pubblico
 const SKIP = new Set(['.git', 'node_modules']);
 const files = [];

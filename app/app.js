@@ -96,9 +96,10 @@ const deq=QB.deq,merge3=QB.merge3;
 const connected=()=>!!(GH&&GH.owner&&GH.repo&&GH.token&&DEK);
 const STX={ok:()=>'Sincronizzato'+(LAST?' alle '+new Date(LAST).toTimeString().slice(0,5):''),saving:()=>'Sincronizzo…',dirty:()=>'Modifiche da inviare',offline:()=>'Offline: salvato sul dispositivo',local:()=>'Non collegato',auth:()=>'Token non valido o scaduto',err:()=>'Sincronizzazione non riuscita',locked:()=>'Bloccato'};
 function status(k){STK=k;const el=$('#status');if(!el)return;el.className='status '+({ok:'ok',saving:'saving',dirty:'dirty',offline:'slow',local:'local',auth:'err',err:'err',locked:'local'}[k]||'');el.textContent=STX[k]?STX[k]():k;el.title=k==='err'&&ERRMSG?ERRMSG:''}
-const filesOf=p=>{const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);if(c==='cfg')return['dati/config.enc'];if(c==='days')return['dati/giorni-'+id.slice(0,7)+'.enc'];if(c==='trades'){const t=S.trades[id];return t&&t.d?['dati/trade-'+t.d.slice(0,7)+'.enc']:[]}if(c==='snaps')return['dati/conti.enc'];if(c==='book')return['dati/libro.enc'];if(c==='coach')return['dati/mentore.enc'];if(c==='note')return['dati/note.enc'];return[]};
-const kindOf=p=>p==='dati/config.enc'?'cfg':p==='dati/conti.enc'?'snaps':p==='dati/libro.enc'?'book':p==='dati/mentore.enc'?'coach':p==='dati/note.enc'?'note':/^dati\/giorni-\d{4}-\d{2}\.enc$/.test(p)?'days':/^dati\/trade-\d{4}-\d{2}\.enc$/.test(p)?'trades':/^mt5\/[\w.-]+\.csv$/i.test(p)?'mt5':null;
-function mark(f){DIRTY.set(f,++GEN)}
+const filesOf=p=>{const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);if(c==='days')return[QB.dayFile(id)];if(c==='trades'){const t=S.trades[id];return t&&t.d?[QB.tradeFile(t.d)]:[]}return QB.FILE[c]?[QB.FILE[c]]:[]};
+const kindOf=QB.kindOf;
+// segna un file da inviare: solo percorsi che l'app sa rileggere (mai file inventati nel repository dei dati)
+function mark(f){const k=kindOf(f);if(k&&k!=='mt5')DIRTY.set(f,++GEN)}
 function save(p,get,delay){const o=get();if(o&&typeof o==='object')o.upd=Date.now();filesOf(p).forEach(mark);cacheStore();schedule(Math.max(delay||0,2500))}
 function remove(p){const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);if(!['trades','snaps','book'].includes(c)||!S[c][id])return;S[c][id].del=true;S[c][id].delAt=Date.now();save(p,()=>S[c][id])}
 function schedule(ms){if(!connected()){if(!LOCKED)status('local');return}if(STK!=='saving')status('dirty');clearTimeout(STT);STT=setTimeout(sync,ms)}
@@ -110,8 +111,8 @@ async function cacheLoad(){const raw=localStorage.getItem(VK);if(!raw)return;con
 const pick=(o,f)=>{const r={};Object.keys(o).sort().forEach(k=>{if(f(k,o[k]))r[k]=o[k]});return r};
 function plainOf(p){let m;if(p==='dati/config.enc')return S.cfg;if(p==='dati/conti.enc')return pick(S.snaps,()=>true);if(p==='dati/libro.enc')return pick(S.book,()=>true);if(p==='dati/mentore.enc')return pick(S.coach,()=>true);if(p==='dati/note.enc')return S.note;
  if((m=p.match(/^dati\/giorni-(\d{4}-\d{2})\.enc$/)))return pick(S.days,k=>k.startsWith(m[1]));if((m=p.match(/^dati\/trade-(\d{4}-\d{2})\.enc$/)))return pick(S.trades,(k,t)=>!!(t.d&&t.d.startsWith(m[1])));return {}}
-function markAll(){mark('dati/config.enc');mark('dati/conti.enc');mark('dati/libro.enc');mark('dati/mentore.enc');mark('dati/note.enc');Object.keys(S.days).forEach(d=>mark('dati/giorni-'+d.slice(0,7)+'.enc'));Object.values(S.trades).forEach(t=>{if(t.d)mark('dati/trade-'+t.d.slice(0,7)+'.enc')})}
-function wanted(){const w=new Set(['dati/config.enc']);if(Object.keys(S.snaps).length)w.add('dati/conti.enc');if(Object.keys(S.book).length)w.add('dati/libro.enc');if(Object.keys(S.coach).length)w.add('dati/mentore.enc');if(S.note&&S.note.text)w.add('dati/note.enc');Object.keys(S.days).forEach(d=>w.add('dati/giorni-'+d.slice(0,7)+'.enc'));Object.values(S.trades).forEach(t=>{if(t.d)w.add('dati/trade-'+t.d.slice(0,7)+'.enc')});return w}
+function markAll(){mark('dati/config.enc');mark('dati/conti.enc');mark('dati/libro.enc');mark('dati/mentore.enc');mark('dati/note.enc');Object.keys(S.days).forEach(d=>mark(QB.dayFile(d)));Object.values(S.trades).forEach(t=>{if(t.d)mark(QB.tradeFile(t.d))})}
+function wanted(){const w=new Set(['dati/config.enc']);if(Object.keys(S.snaps).length)w.add('dati/conti.enc');if(Object.keys(S.book).length)w.add('dati/libro.enc');if(Object.keys(S.coach).length)w.add('dati/mentore.enc');if(S.note&&S.note.text)w.add('dati/note.enc');Object.keys(S.days).forEach(d=>w.add(QB.dayFile(d)));Object.values(S.trades).forEach(t=>{if(t.d)w.add(QB.tradeFile(t.d))});return w}
 const b64dec=s=>QB.unutf8(QB.fromB64(s)).replace(/^﻿/,'');
 const b64enc=s=>QB.toB64(QB.utf8(s));
 async function gh(method,path,body,conn){const c=conn||GH;const r=await fetch('https://api.github.com/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+path,{method,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',headers:Object.assign({'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
@@ -362,7 +363,7 @@ function tfSave(){const miss=!TF.strat?'Indica da quale checklist viene il trade
  const t=clone(TF),id=t.id||uid(),from=t.fromCk;delete t.id;delete t.fromCk;delete t._id;
  ['entry','sl','tp','size','risk','pnl','close'].forEach(k=>{t[k]=num(t[k])});if(!t.d)t.d=today();
  t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;if(t.strat!=='-')t.motivo='';if(!needsCtx(t))delete t.todo;
- t.ts=t.ts||Date.now();const old=S.trades[id];if(old&&old.d&&old.d.slice(0,7)!==t.d.slice(0,7))mark('trade/'+old.d.slice(0,7)+'.json');S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);
+ t.ts=t.ts||Date.now();const old=S.trades[id];if(old&&old.d&&old.d.slice(0,7)!==t.d.slice(0,7))mark(QB.tradeFile(old.d));S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);
  if(from){const D=S.days[t.d];if(D&&D.ops&&D.ops[from]){delete D.ops[from];saveDay(t.d)}}
  FORM=false;TF=null;JF.month=t.d.slice(0,7);toast('Trade salvato');render()}
 
