@@ -22,7 +22,11 @@ assert.deepEqual(dir['script-src'], ["'self'"]);
 assert.deepEqual(dir['connect-src'], ['https://api.github.com']);
 assert.deepEqual(dir['base-uri'], ["'none'"]);
 assert.deepEqual(dir['form-action'], ["'none'"]);
-ok('CSP presente e restrittiva');
+assert.deepEqual(dir['style-src'], ["'unsafe-inline'"], 'fogli di stile: solo quelli scritti nella pagina, nessuno esterno');
+assert.ok(!dir['font-src'], 'nessun carattere esterno: si usano quelli del sistema');
+for (const [k, v] of Object.entries(dir)) if (k !== 'connect-src') for (const s of v) assert.doesNotMatch(s, /^https?:|^\*/, `CSP: ${k} non deve ammettere host esterni (${s})`);
+assert.doesNotMatch(html, /<link\b[^>]*href="https?:/i, 'risorsa esterna caricata da index.html');
+ok('CSP presente e restrittiva, nessun host esterno oltre api.github.com');
 assert.match(html, /<meta name="referrer" content="no-referrer">/); ok('referrer disattivato');
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length >= 2);
@@ -42,8 +46,8 @@ for (const [p, src] of Object.entries(js)) {
 ok('sintassi valida, nessun eval / new Function / document.write');
 
 // 3. Gli unici indirizzi esterni sono quelli previsti
-// api.github.com: dati · fonts: caratteri · github.com e claude.ai: solo link da aprire (la CSP blocca comunque ogni altra connessione)
-const allowed = [/^https:\/\/api\.github\.com(\/|$)/, /^https:\/\/github\.com(\/|$)/, /^https:\/\/claude\.ai(\/|$)/, /^https:\/\/fonts\.(googleapis|gstatic)\.com(\/|$)/];
+// api.github.com: dati · github.com e claude.ai: solo link da aprire (la CSP blocca comunque ogni altra connessione)
+const allowed = [/^https:\/\/api\.github\.com(\/|$)/, /^https:\/\/github\.com(\/|$)/, /^https:\/\/claude\.ai(\/|$)/];
 for (const [p, src] of Object.entries({ ...js, 'app/index.html': html })) {
   for (const [u] of src.matchAll(/https?:\/\/[^\s'"`)<>;,]+/g)) {
     if (u.startsWith('http://www.w3.org/') || u.startsWith('http://schemas.openxmlformats.org/') || u.startsWith('http://schemas.microsoft.com/') || u.startsWith('http://purl.org/')) continue; // namespace XML/SVG, non sono richieste

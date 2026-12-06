@@ -5,7 +5,7 @@ Obiettivo: i dati del quaderno (strategie, numeri dei conti, trade, diario) sono
 ## In breve
 
 - **Cifratura end-to-end.** Tutto viene cifrato sul dispositivo prima di partire. GitHub conserva solo file illeggibili.
-- **Nessun server e nessun servizio terzo.** L'app parla solo con `api.github.com`; Google Fonts carica soltanto i caratteri tipografici.
+- **Nessun server e nessun servizio terzo.** L'app parla solo con `api.github.com`. Usa i caratteri del sistema: nessun carattere, script o foglio di stile arriva da altri siti.
 - **Solo crittografia simmetrica a 256 bit** per i dati. È il tipo di crittografia meno toccato dalle vulnerabilità e dalla minaccia quantistica di cui si parla in questo periodo.
 - **Chiavi solo tue**: impronta o PIN sul dispositivo e codice di recupero su carta o nel gestore password.
 - **Il programma cambia solo tramite pull request che approvi tu**, con controlli automatici, e si pubblica solo quando lanci tu il comando.
@@ -66,7 +66,7 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 
 ## La pagina dell'app
 
-- **Content Security Policy** severa: solo script dell'app stessa, nessuno script inline, connessioni solo verso `api.github.com`, nessun `eval`, nessun form verso l'esterno, referrer disattivato.
+- **Content Security Policy** severa: solo script dell'app stessa, nessuno script inline, nessun carattere né foglio di stile esterno, connessioni solo verso `api.github.com`, nessun `eval`, nessun form verso l'esterno, referrer disattivato.
 - Il testo che scrivi viene sempre trattato come testo, mai come codice. Nelle note in Markdown sono ammessi solo link `https://`.
 - Nessuna dipendenza npm, nessun CDN di script, nessuna statistica o tracciamento.
 - Il funzionamento offline mette in cache solo i file dell'app, mai le risposte di GitHub.
@@ -104,14 +104,10 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 - Nessuna app nel browser si difende da un malware che legge lo schermo o la tastiera.
 - Sistema aggiornato, niente estensioni del browser inutili, account del PC con password.
 
-**6. Google Fonts**
-- È l'unica richiesta esterna oltre a GitHub: riceve l'indirizzo IP, mai dati.
-- Con una PR si possono includere i caratteri nel repository ed eliminarla del tutto.
-
-**7. Esportazioni in chiaro**
+**6. Esportazioni in chiaro**
 - Excel, backup completo e "Copia per Claude" sono in chiaro per definizione: trattali come documenti riservati.
 
-**8. Nessuna rotazione automatica della chiave dati**
+**7. Nessuna rotazione automatica della chiave dati**
 - Un nuovo codice di recupero non cambia la chiave dati. Il vecchio `chiave.json` resta nello storico Git.
 - Vedi *Codice compromesso*.
 

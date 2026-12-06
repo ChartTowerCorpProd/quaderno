@@ -17,9 +17,6 @@ self.addEventListener('fetch', e => {
       if (r.ok && !r.redirected && r.type === 'basic') { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r; }
       return caches.match(req).then(c => c || r);
     }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
-    return;
   }
-  if (/fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com/.test(u.hostname)) {
-    e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return res; })));
-  }
+  // ogni altra richiesta (non ce ne sono: la CSP le blocca) passa senza cache
 });
