@@ -115,6 +115,15 @@
     return h;
   }
 
+  /* ---------- CSV per Excel in italiano (separatore ;, virgola decimale) ---------- */
+  function csvCell(v) {
+    if (v == null) return '';
+    let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;   // testo che Excel leggerebbe come formula
+    return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  const csv = rows => '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+
   /* ---------- Excel (.xlsx) senza librerie esterne ---------- */
   const CRCT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRCT[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -169,5 +178,5 @@
     return zip(files.map(([name, d]) => ({ name, data: utf8(d) })));
   }
 
-  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, safeKey, parseJSON, deq, clone, merge3, FILE, dayFile, tradeFile, kindOf, esc, md, crc32, zip, xlsx });
+  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, safeKey, parseJSON, deq, clone, merge3, FILE, dayFile, tradeFile, kindOf, esc, md, csv, crc32, zip, xlsx });
 })(typeof window !== 'undefined' ? window : globalThis);

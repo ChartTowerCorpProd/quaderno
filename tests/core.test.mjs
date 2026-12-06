@@ -66,6 +66,12 @@ ok('percorsi dei file del repository dati');
 const h = QB.md('# Titolo\n<script>alert(1)</script> **ok** [x](javascript:alert(1)) [y](https://example.com)');
 assert.ok(!h.includes('<script>') && !h.includes('href="javascript')); assert.ok(h.includes('href="https://example.com"')); ok('markdown sicuro');
 
+// CSV: niente formule eseguite da Excel, numeri con la virgola, campi con ; tra virgolette
+const righe = QB.csv([['nota', 'pnl'], ['=HYPERLINK("http://x")', -8.6], ['+1', 2], ['@SOMMA(A1)', null], ['a;b', 1.5]]).split('\r\n');
+assert.equal(righe[0], '﻿nota;pnl');
+assert.equal(righe[1], '"\'=HYPERLINK(""http://x"")";-8,6'); assert.equal(righe[2], "'+1;2"); assert.equal(righe[3], "'@SOMMA(A1);"); assert.equal(righe[4], '"a;b";1,5');
+ok('CSV senza formule eseguibili');
+
 // Excel
 const bytes = QB.xlsx([{ name: 'Trade', rows: [['data', 'R'], ['2026-12-06', 1.5], ['<&>"', -1]] }, { name: 'Giornate', rows: [['a']] }]);
 assert.equal(bytes[0], 0x50); assert.equal(bytes[1], 0x4b); ok('xlsx generato (' + bytes.length + ' byte)');
