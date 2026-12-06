@@ -14,7 +14,7 @@ Obiettivo: i dati del quaderno (strategie, numeri dei conti, trade, diario) sono
 
 | Elemento | Dove | Protezione |
 |---|---|---|
-| Programma | `quaderno` (pubblico) e `chartowercorpprod.github.io/quaderno` | Nessun dato dentro. Modifiche solo via PR + controlli. Pubblicazione manuale dal ramo `main`. |
+| Programma | `quaderno` (pubblico) e `charttowercorpprod.github.io/quaderno` | Nessun dato dentro. Modifiche solo via PR + controlli. Pubblicazione manuale dal ramo `main`. |
 | Dati | `quaderno-dati` (privato): `dati/*.enc` | AES-256-GCM con la chiave dati. Ogni file è legato al proprio percorso. |
 | Chiave dati avvolta | `quaderno-dati/chiave.json` | Si apre solo con il codice di recupero (PBKDF2, 600.000 iterazioni). |
 | Storico MT5 | `quaderno-dati/mt5/<conto>.csv` | **In chiaro** nel repository privato: solo gli ultimi 30 giorni. Vedi *Limiti noti*. |
@@ -89,7 +89,7 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 - Se vuoi zero dati in chiaro, puoi non usare l'EA e importare il CSV a mano dall'app.
 
 **2. Il dominio è condiviso tra i siti del tuo account**
-- Tutti i siti GitHub Pages di `ChartTowerCorpProd` stanno sotto `chartowercorpprod.github.io`, che per il browser è un'unica origine.
+- Tutti i siti GitHub Pages di `ChartTowerCorpProd` stanno sotto `charttowercorpprod.github.io`, che per il browser è un'unica origine.
 - Un altro tuo sito su Pages potrebbe leggere la copia locale (cifrata) o mostrare una falsa schermata di sblocco.
 - Mitigazione: nessun altro repository del tuo account deve pubblicare su Pages, compreso un eventuale `ChartTowerCorpProd.github.io`. Controllalo in ogni repository, alla voce *Settings → Pages*.
 - Se in futuro serve, il quaderno può passare a un dominio suo con una PR.
