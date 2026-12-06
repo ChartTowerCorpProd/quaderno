@@ -8,7 +8,7 @@ Prima versione pubblicata.
 
 - Routine per gruppi di giorni con spunte e storico giornaliero.
 - Checklist operative con spunte, storico e confronto dei risultati.
-- Registro dei trade: ogni trade va contestualizzato (checklist usata, oppure "Fuori checklist" con motivo) prima di essere salvato; i trade importati da MT5 restano "da contestualizzare" finché non lo fai.
+- Registro dei trade: ogni trade va contestualizzato (checklist usata, oppure "Fuori checklist" con motivo, più almeno due parole di contesto) prima di essere salvato; i trade importati da MT5 restano "da contestualizzare" finché non lo fai.
 - Conti: fasi Axi Select con requisiti e giorni minimi, scala del conto personale, obiettivo di prelievo mensile.
 - Diario, libro degli errori e dei punti di forza, analisi per origine del trade, pulsante "Copia per Claude".
 - Importazione automatica da MetaTrader 5 tramite l'EA `ea/QuadernoExport.mq5` (ultimi 30 giorni).

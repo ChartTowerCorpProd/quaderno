@@ -176,7 +176,7 @@ Per collegare il numero di conto MT5 al conto giusto: **Conti → MetaTrader 5**
 
 **Ogni trade ha un'origine**
 - È la checklist usata, oppure **Fuori checklist** con il motivo (notizia, lettura discrezionale, FOMO, recupero, test, copertura, altro).
-- Va aggiunto un contesto di almeno due parole.
+- Va aggiunto un contesto di almeno due parole e 10 caratteri (per i setup scartati non serve).
 - Senza origine il trade non si salva. Quelli importati da MT5 restano nel filtro **Da contestualizzare** finché non li completi.
 - L'**Analisi** confronta i risultati per origine: checklist A/B/C contro fuori checklist.
 

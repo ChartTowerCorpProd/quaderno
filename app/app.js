@@ -68,7 +68,9 @@ const STAGES=[
 
 const MOTIVI=['Notizia o evento macro','Lettura discrezionale del grafico','Impulso o FOMO','Recupero di una perdita','Test o prova','Gestione o copertura di un altro trade','Altro'];
 const originLabel=t=>{if(!t.strat)return 'Origine da indicare';if(t.strat==='-')return 'Fuori checklist'+(t.motivo?' · '+t.motivo:'');const c=C().checklists.find(x=>x.id===t.strat);return c?c.name:'Checklist '+t.strat};
-const needsCtx=t=>t.stato!=='skip'&&(!t.strat||(t.strat==='-'&&!t.motivo)||String(t.ctx||'').trim().length<10);
+// contesto valido: almeno due parole e 10 caratteri
+const ctxOk=s=>{s=String(s||'').trim();return s.length>=10&&words(s)>=2};
+const needsCtx=t=>t.stato!=='skip'&&(!t.strat||(t.strat==='-'&&!t.motivo)||!ctxOk(t.ctx));
 /* ---------- state ---------- */
 const S={cfg:null,days:{},trades:{},snaps:{},book:{},coach:{},note:{text:''}};
 function mergeCfg(doc){const c=clone(DEF);if(doc&&typeof doc==='object'){for(const k of Object.keys(doc)){if(!QB.safeKey(k))continue;const v=doc[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]))c[k]=Object.assign(c[k],clone(v));else c[k]=clone(v)}}return c}
@@ -361,7 +363,7 @@ function tradeForm(){const t=TF,c=CCY(t.acct),sk=t.stato==='skip',o=(v,l,cur)=>`
  <label class="f mt">Note<textarea id="tf-note" data-tf="note" rows="2" placeholder="Perché sono entrato, cosa ho visto, cosa rifarei">${esc(t.note)}</textarea></label>
  <p id="tf-err" class="small neg mt" role="alert"></p><div class="row mt"><button type="button" class="btn go" data-act="tfsave">Salva trade</button><button type="button" class="btn ghost" data-act="tfcancel">Annulla</button>${t.id?'<button type="button" class="btn ghost" data-act="tfdel" data-confirm>Elimina</button>':''}</div></form>`}
 function updCalc(){if(!TF)return;const rr=calcRR(TF),R=calcR(TF),a=$('#tf-rr'),b=$('#tf-R');if(a)a.textContent=rr!=null?'1:'+n2(rr):'–';if(b){b.textContent=R!=null?fR(R):'–';b.className='mono '+cls(R)}}
-function tfSave(){const miss=!TF.strat?'Indica da quale checklist viene il trade, oppure “Fuori checklist”.':TF.strat==='-'&&!TF.motivo&&TF.stato!=='skip'?'Scegli il motivo del trade fuori checklist.':TF.stato!=='skip'&&String(TF.ctx||'').trim().length<10?'Scrivi almeno due parole di contesto (10 caratteri).':'';if(miss){const e=$('#tf-err');if(e){e.textContent=miss;e.scrollIntoView({block:'center'})}return}
+function tfSave(){const miss=!TF.strat?'Indica da quale checklist viene il trade, oppure “Fuori checklist”.':TF.strat==='-'&&!TF.motivo&&TF.stato!=='skip'?'Scegli il motivo del trade fuori checklist.':TF.stato!=='skip'&&!ctxOk(TF.ctx)?'Scrivi almeno due parole di contesto (almeno 10 caratteri).':'';if(miss){const e=$('#tf-err');if(e){e.textContent=miss;e.scrollIntoView({block:'center'})}return}
  const t=clone(TF),id=t.id||uid(),from=t.fromCk;delete t.id;delete t.fromCk;delete t._id;
  ['entry','sl','tp','size','risk','pnl','close'].forEach(k=>{t[k]=num(t[k])});if(!t.d)t.d=today();
  t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;if(t.strat!=='-')t.motivo='';if(!needsCtx(t))delete t.todo;
