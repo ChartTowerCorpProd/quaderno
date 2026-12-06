@@ -69,7 +69,7 @@ Tutto in `quaderno` → **Settings**.
 
 `quaderno` → **Actions** → **Pubblica l'app** → **Run workflow** (ramo `main`) → **Run workflow**.
 
-Dopo un paio di minuti l'app è online su **https://chartowercorpprod.github.io/quaderno/**
+Dopo un paio di minuti l'app è online su **https://charttowercorpprod.github.io/quaderno/**
 
 Nel riepilogo dell'esecuzione trovi l'impronta SHA-256 di ogni file pubblicato.
 
@@ -117,7 +117,7 @@ Ogni token va copiato direttamente nel campo dell'app o dell'EA, mai in un file 
 
 Usa Chrome o Edge aggiornati.
 
-1. Apri https://chartowercorpprod.github.io/quaderno/
+1. Apri https://charttowercorpprod.github.io/quaderno/
 2. **Collega la cassaforte**: proprietario `ChartTowerCorpProd`, repository `quaderno-dati`, ramo `main`, token `quaderno-pc`.
 3. **Crea la cassaforte**: l'app mostra il **codice di recupero** (5 gruppi da 5 caratteri).
    - Scrivilo su carta **e** salvalo nel gestore password. Puoi anche scaricare il kit di recupero.
