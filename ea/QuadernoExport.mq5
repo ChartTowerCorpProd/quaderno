@@ -19,7 +19,7 @@
 #property description "Invia lo storico chiuso e l'equity al repository GitHub privato dei dati."
 #property description "Non fa trading: puoi lasciarlo su un grafico qualsiasi."
 
-input string GitHubProprietario = "ChartTowerCorpProd"; // Organizzazione (o utente) proprietaria del repository
+input string GitHubProprietario = "ChartTowerCorpProd"; // Account (o organizzazione) proprietario del repository
 input string GitHubRepo      = "quaderno-dati";    // Repository PRIVATO dei dati
 input string GitHubToken     = "";                 // Token dedicato a MT5 (Contents sul solo repository dei dati)
 input string Ramo            = "main";             // Ramo del repository

@@ -1,6 +1,6 @@
 # Guida
 
-Questa guida parte da zero: due repository vuoti nell'organizzazione `ChartTowerCorpProd` (piano GitHub Free) e nessun dispositivo collegato. La prima configurazione richiede circa 45 minuti e si fa una volta sola.
+Questa guida parte da zero: due repository vuoti nel tuo account GitHub `ChartTowerCorpProd` (piano Free) e nessun dispositivo collegato. La prima configurazione richiede circa 45 minuti e si fa una volta sola.
 
 Regola di base: **token, PIN e codice di recupero non si scrivono mai in chat, in issue o in pull request**, nemmeno all'assistente di VS Code o a Claude.
 
@@ -8,7 +8,7 @@ Regola di base: **token, PIN e codice di recupero non si scrivono mai in chat, i
 
 ## 1. Crea i due repository
 
-Se lavori con l'assistente di VS Code, questi passi li fa lui con `gh`, mostrandoti ogni comando e aspettando la tua conferma. A mano, invece: in GitHub, dall'organizzazione **ChartTowerCorpProd** → **New repository**.
+Se lavori con l'assistente di VS Code, questi passi li fa lui con `gh`, mostrandoti ogni comando e aspettando la tua conferma. A mano, invece: in GitHub, menu **+** → **New repository**, con *Owner* **ChartTowerCorpProd**.
 
 | Nome | Visibilità | Opzioni |
 |---|---|---|
@@ -80,17 +80,20 @@ gh workflow run deploy.yml --repo ChartTowerCorpProd/quaderno --ref main
 gh run watch --repo ChartTowerCorpProd/quaderno
 ```
 
-## 6. Organizzazione: token e due fattori
+## 6. Account: due fattori e token
 
-**Organizzazione → Settings → Personal access tokens → Settings**
-- *Fine-grained personal access tokens*: **Allow access via fine-grained personal access tokens** + **Require administrator approval**.
-- *Personal access tokens (classic)*: **Restrict access via personal access tokens (classic)**.
-
-**Organizzazione → Settings → Authentication security**
-- **Require two-factor authentication**. Prima controlla che tutti i membri abbiano già i due fattori, altrimenti GitHub li toglie dall'organizzazione.
+`ChartTowerCorpProd` è un account personale. L'approvazione dei token e il blocco dei token *classic* esistono solo nelle organizzazioni: qui li sostituiscono queste regole.
 
 **Il tuo account → Settings → Password and authentication**
-- Aggiungi una **passkey** (impronta o Face ID) e tieni i codici di recupero di GitHub in un posto sicuro.
+- Attiva l'**autenticazione a due fattori** con un'app di autenticazione e aggiungi una **passkey** (impronta o Face ID).
+- Tieni i codici di recupero di GitHub in un posto sicuro, separati dal codice di recupero del quaderno.
+
+**Il tuo account → Settings → Developer settings → Personal access tokens**
+- *Tokens (classic)*: l'elenco deve restare **vuoto**. Un token classic vede tutti i tuoi repository: non crearne.
+- *Fine-grained tokens*: solo quelli del punto 7, uno per dispositivo.
+
+**Il tuo account → Settings → Applications**
+- *Authorized OAuth Apps* e *Authorized GitHub Apps*: revoca quelle che non usi. VS Code e la riga di comando `gh` vedono tutti i tuoi repository, `quaderno-dati` compreso (che contiene solo file cifrati).
 
 ## 7. Crea un token per ogni dispositivo
 
@@ -99,12 +102,12 @@ Il tuo account → **Settings → Developer settings → Personal access tokens 
 | Campo | Valore |
 |---|---|
 | Token name | `quaderno-pc`, poi `quaderno-telefono`, poi `quaderno-mt5` |
-| Resource owner | **ChartTowerCorpProd** |
+| Resource owner | **ChartTowerCorpProd** (il tuo account) |
 | Expiration | 90 giorni (GitHub ti avvisa per email prima della scadenza) |
 | Repository access | **Only select repositories** → `quaderno-dati` |
 | Permissions → Repository | **Contents: Read and write**. Nient'altro (*Metadata: Read* si aggiunge da solo) |
 
-Poi approvali: **Organizzazione → Settings → Personal access tokens → Pending requests**.
+Il token è attivo subito: su un account personale non serve approvarlo.
 
 Un token per dispositivo, così se perdi il telefono revochi solo quello.
 
@@ -115,7 +118,7 @@ Ogni token va copiato direttamente nel campo dell'app o dell'EA, mai in un file 
 Usa Chrome o Edge aggiornati.
 
 1. Apri https://chartowercorpprod.github.io/quaderno/
-2. **Collega la cassaforte**: organizzazione `ChartTowerCorpProd`, repository `quaderno-dati`, ramo `main`, token `quaderno-pc`.
+2. **Collega la cassaforte**: proprietario `ChartTowerCorpProd`, repository `quaderno-dati`, ramo `main`, token `quaderno-pc`.
 3. **Crea la cassaforte**: l'app mostra il **codice di recupero** (5 gruppi da 5 caratteri).
    - Scrivilo su carta **e** salvalo nel gestore password. Puoi anche scaricare il kit di recupero.
    - Senza questo codice, se perdi tutti i dispositivi, i dati non si recuperano. Nessuno può farlo al posto tuo, nemmeno Claude o GitHub.
@@ -232,4 +235,4 @@ Gli aggiornamenti saranno rari e passano sempre da te.
 | Un token è finito dove non doveva | Revocalo, creane uno nuovo e controlla in `quaderno-dati` → *Commits* che non ci siano commit che non riconosci. |
 | Temi che qualcuno abbia visto il codice di recupero | Segui *Codice compromesso* in [SICUREZZA.md](SICUREZZA.md). Un codice nuovo da solo non basta. |
 | GitHub non risponde | Continua a lavorare: l'app è offline-first e sincronizza appena può. |
-| Vuoi togliere l'accesso a un assistente | Organizzazione → Settings → **GitHub Apps** / **OAuth app policy**: revoca l'app; in VS Code: *Accounts → Sign out*. |
+| Vuoi togliere l'accesso a un assistente | Il tuo account → Settings → **Applications** (*Authorized OAuth Apps* e *Authorized GitHub Apps*): revoca l'app; in VS Code: *Accounts → Sign out*. |

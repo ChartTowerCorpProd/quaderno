@@ -78,7 +78,7 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 - Il workflow **Controlli** verifica: sintassi, cifratura, unione dei dati, CSP, assenza di script inline, indirizzi esterni ammessi, coerenza della versione e assenza di dati personali, token o codici nei file.
 - La pubblicazione parte solo a mano e solo da `main`. Rifà i controlli e mostra l'impronta SHA-256 di ogni file pubblicato.
 - I workflow usano solo azioni di GitHub, con versione fissata e permessi minimi. Dependabot propone gli aggiornamenti con PR.
-- Gli assistenti AI lavorano solo su `quaderno`. Il tuo accesso a GitHub in VS Code vede tutta l'organizzazione: per questo le istruzioni (`CLAUDE.md`, `.github/copilot-instructions.md`) vietano di toccare `quaderno-dati` e ogni azione su GitHub richiede la tua conferma.
+- Gli assistenti AI lavorano solo su `quaderno`. Il tuo accesso a GitHub in VS Code e nella riga di comando `gh` vede tutti i repository del tuo account, `quaderno-dati` compreso: per questo le istruzioni (`CLAUDE.md`, `.github/copilot-instructions.md`) vietano di toccare `quaderno-dati` e ogni azione su GitHub richiede la tua conferma.
 
 ## Limiti noti (e come li gestiamo)
 
@@ -87,15 +87,16 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 - Mitigazione: contiene solo gli ultimi 30 giorni di trade chiusi e l'equity. Il repository è privato. Il token MT5 è separato e revocabile.
 - Se vuoi zero dati in chiaro, puoi non usare l'EA e importare il CSV a mano dall'app.
 
-**2. Il dominio è condiviso nell'organizzazione**
+**2. Il dominio è condiviso tra i siti del tuo account**
 - Tutti i siti GitHub Pages di `ChartTowerCorpProd` stanno sotto `chartowercorpprod.github.io`, che per il browser è un'unica origine.
-- Un altro sito dell'organizzazione potrebbe leggere la copia locale (cifrata) o mostrare una falsa schermata di sblocco.
-- Mitigazione: oggi nessun altro repository dell'organizzazione deve pubblicare su Pages. Controllalo in ogni repository, alla voce *Settings → Pages*.
+- Un altro tuo sito su Pages potrebbe leggere la copia locale (cifrata) o mostrare una falsa schermata di sblocco.
+- Mitigazione: nessun altro repository del tuo account deve pubblicare su Pages, compreso un eventuale `ChartTowerCorpProd.github.io`. Controllalo in ogni repository, alla voce *Settings → Pages*.
 - Se in futuro serve, il quaderno può passare a un dominio suo con una PR.
 
 **3. Repository privato senza regole di protezione (piano Free)**
 - Chi ha un token valido potrebbe riscrivere lo storico di `quaderno-dati`.
-- Mitigazione: un token per dispositivo, scadenza 90 giorni, copia completa con GitHub Desktop, approvazione dei token da parte dell'organizzazione.
+- Sull'account personale non esistono l'approvazione dei token né il blocco dei token *classic* (sono impostazioni delle organizzazioni).
+- Mitigazione: un token fine-grained per dispositivo, solo su `quaderno-dati`, scadenza 90 giorni; nessun token classic sull'account; due fattori attivi; copia completa con GitHub Desktop.
 
 **4. Il PIN è attaccabile fuori dall'app**
 - Il limite dei 10 tentativi vale dentro l'app. Chi copia la memoria di un dispositivo può provare PIN all'infinito, rallentato solo da PBKDF2.
@@ -157,7 +158,8 @@ Vale se qualcuno ha visto il codice di recupero o se un PIN debole era su un dis
 ## Controllo periodico (5 minuti al mese)
 
 - [ ] `quaderno-dati` → *Commits*: solo commit tuoi (app ed EA).
-- [ ] Organizzazione → *Personal access tokens → Active tokens*: solo `quaderno-pc`, `quaderno-telefono`, `quaderno-mt5`.
-- [ ] Nessun altro repository dell'organizzazione pubblica su Pages.
+- [ ] Il tuo account → *Settings → Developer settings → Personal access tokens*: tra i *Fine-grained tokens* solo `quaderno-pc`, `quaderno-telefono`, `quaderno-mt5`; nessun token *classic*.
+- [ ] Il tuo account → *Settings → Applications*: nessuna app autorizzata che non riconosci.
+- [ ] Nessun altro repository del tuo account pubblica su Pages.
 - [ ] GitHub Desktop: *Fetch* + *Pull* della copia di `quaderno-dati`.
 - [ ] Browser e sistema aggiornati su PC e telefono.
