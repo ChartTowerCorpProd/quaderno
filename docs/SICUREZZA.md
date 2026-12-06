@@ -107,7 +107,17 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 **6. Esportazioni in chiaro**
 - Excel, backup completo e "Copia per Claude" sono in chiaro per definizione: trattali come documenti riservati.
 
-**7. Nessuna rotazione automatica della chiave dati**
+**7. Versioni precedenti dei file**
+- Ogni file cifrato è legato al proprio percorso, non alla propria versione.
+- Chi ha un token valido può rimettere nel repository una versione precedente e autentica di un file (per esempio `dati/trade-2026-11.enc` di una settimana fa): l'app la accetta come una modifica arrivata da un altro dispositivo.
+- Non può leggere né inventare dati. Mitigazione: la copia con GitHub Desktop, lo storico completo e il controllo mensile dei commit. Un commit che non riconosci si annulla ripristinando il file dallo storico.
+
+**8. Cosa si vede senza la chiave**
+- Il contenuto è cifrato, ma nel repository privato restano visibili date e ore dei commit, i nomi dei file (uno al mese per giornate e trade, per esempio `dati/trade-2026-11.enc`) e la loro dimensione.
+- Da questi si può capire in quali giorni e mesi usi l'app e, a grandi linee, quanto scrivi. I messaggi dei commit dell'app sono generici (*Quaderno: aggiornamento cifrato*) e non dicono cosa è cambiato.
+- Il CSV di MT5 resta in chiaro: vedi il punto 1.
+
+**9. Nessuna rotazione automatica della chiave dati**
 - Un nuovo codice di recupero non cambia la chiave dati. Il vecchio `chiave.json` resta nello storico Git.
 - Vedi *Codice compromesso*.
 

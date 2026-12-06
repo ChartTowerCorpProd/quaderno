@@ -140,8 +140,8 @@ async function sync(){if(!connected())return;if(SYNCING){AGAIN=true;return}if(!n
    const snap=new Map(DIRTY),files=[...snap.keys()].sort(),plain=files.map(p=>[p,JSON.stringify(plainOf(p))]),snapS=JSON.stringify({cfg:S.cfg,days:S.days,trades:S.trades,snaps:S.snaps,book:S.book,coach:S.coach,note:S.note});
    const tree=[];for(const [p,txt] of plain)tree.push({path:p,mode:'100644',type:'blob',content:JSON.stringify(await QB.sealText(DEK,txt,p))+'\n'});
    const t=await gh('POST','/git/trees',{base_tree:head.tree,tree});
-   const what=[...new Set(files.map(f=>/giorni/.test(f)?'giornata':/trade/.test(f)?'trade':/conti/.test(f)?'conti':/config/.test(f)?'impostazioni':/libro/.test(f)?'libro':/mentore/.test(f)?'mentore':/note/.test(f)?'note':''))].filter(Boolean).join(', ');
-   const c=await gh('POST','/git/commits',{message:'Quaderno: '+(what||'aggiornamento')+' · '+today()+' '+hm(),tree:t.sha,parents:[head.commit]});
+   // messaggio generico: non dice cosa è cambiato (trade, diario, conti…)
+   const c=await gh('POST','/git/commits',{message:'Quaderno: aggiornamento cifrato',tree:t.sha,parents:[head.commit]});
    try{await gh('PATCH','/git/refs/heads/'+encodeURIComponent(GH.branch||'main'),{sha:c.sha})}catch(e){if(e.status===422)continue;throw e}
    for(const [p,g] of snap)if(DIRTY.get(p)===g)DIRTY.delete(p);BASE=JSON.parse(snapS);
    HEAD=c.sha;const nt=await gh('GET','/git/trees/'+t.sha+'?recursive=1');SH={};for(const it of nt.tree||[])if(it.type==='blob')SH[it.path]=it.sha;
