@@ -4,7 +4,7 @@ App personale per il trading: routine della giornata, checklist operative, regis
 
 Funziona da PC e da telefono come un'app installata, anche offline, e si sincronizza con un repository GitHub privato.
 
-**App:** https://chartowercorpprod.github.io/quaderno/
+**App:** https://charttowercorpprod.github.io/quaderno/
 
 ## Dove sta cosa
 
