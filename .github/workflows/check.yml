@@ -1,0 +1,39 @@
+# Controlli automatici su ogni pull request: se uno fallisce, la PR non si può unire
+# (vedi la regola sul ramo main in docs/GUIDA.md).
+name: Controlli
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controlli-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controlli:
+    name: Controlli
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6.0.0
+        with:
+          persist-credentials: false
+
+      - name: Sintassi
+        run: |
+          node --version
+          node --check app/app.js
+          node --check app/core.js
+          node --check app/sw.js
+
+      - name: Cifratura, unione dati ed Excel
+        run: node tests/core.test.mjs
+
+      - name: Sicurezza della pagina e assenza di dati personali
+        run: node tests/static.test.mjs

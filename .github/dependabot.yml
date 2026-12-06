@@ -1,0 +1,11 @@
+# Dependabot apre una PR quando esce una nuova versione delle azioni usate nei workflow.
+# Le PR passano dai controlli e le approvi tu come tutte le altre.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"
+    labels: ["dipendenze"]
