@@ -77,6 +77,11 @@ assert.doesNotMatch(appSrc, /mark\(\s*['"`][^'"`]*['"`]\s*\+/, 'percorso costrui
 for (const [, p] of appSrc.matchAll(/mark\(\s*'([^']*)'\s*\)/g)) assert.match(p, /^dati\/(config|conti|libro|mentore|note)\.enc$/, 'percorso non previsto in mark(): ' + p);
 ok('percorsi dei file da sincronizzare coerenti');
 
+// 5c. I valori letti dai dati e inseriti negli attributi HTML passano da esc()
+const nonEscapati = [...appSrc.matchAll(/(?:value|data-[\w-]+|title|aria-label)="\$\{(?!esc\()[A-Za-z_$][\w$]*\.[^}]*\}/g)].map((m) => m[0]);
+assert.deepEqual(nonEscapati, [], 'attributo con un valore dei dati non escapato: ' + nonEscapati.join(' · '));
+ok('valori dei dati negli attributi sempre escapati');
+
 // 6. Nessun dato personale, chiave o token nel repository pubblico
 const SKIP = new Set(['.git', 'node_modules']);
 const files = [];
