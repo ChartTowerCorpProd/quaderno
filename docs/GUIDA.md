@@ -177,6 +177,10 @@ Il quaderno ha due conti: **Axi Select** (in dollari, con fasi e requisiti) e **
 
 L'EA non apre, non modifica e non chiude trade.
 
+**Grafico dedicato.** Se sul terminale gira già un altro EA, apri un grafico nuovo (*File → Nuovo grafico*, simbolo qualsiasi) e metti QuadernoExport lì: ogni grafico ha il suo EA e i due non si disturbano. QuadernoExport legge lo storico di tutto il conto, compresi i trade aperti dall'altro EA o a mano.
+
+**Credenziali del broker: non servono.** L'EA legge lo storico dal terminale già collegato al conto; l'unica credenziale è il token GitHub negli Input. Su un VPS vale lo stesso: il terminale lì è collegato al conto come sul PC, l'EA ha gli stessi Input e anche lì va consentito WebRequest verso `https://api.github.com`.
+
 Funziona così:
 - Quando chiudi un trade, e ogni ora per l'equity, l'EA invia i trade chiusi dalla data `DaData` (al massimo gli ultimi `GiorniStorico` giorni) in `quaderno-dati/mt5/<numero conto>.csv`.
 - L'app li importa al primo collegamento, li cifra e li mette in **Registro → Da contestualizzare**, sul conto indicato da `ContoQuaderno`; il saldo e l'equity del giorno vanno nel conto giusto.
