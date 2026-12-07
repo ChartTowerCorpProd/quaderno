@@ -20,6 +20,7 @@ Il programma non ha server, non usa servizi a pagamento e non carica codice di t
 
 - [Guida: installazione, uso quotidiano e aggiornamenti](docs/GUIDA.md)
 - [Sicurezza: come sono protetti i dati e cosa fare se qualcosa va storto](docs/SICUREZZA.md)
+- [Migrazione a un altro account GitHub](docs/MIGRAZIONE.md)
 - [Novità per versione](CHANGELOG.md)
 
 ## Struttura

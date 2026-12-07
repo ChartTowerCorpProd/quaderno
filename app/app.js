@@ -1,6 +1,6 @@
 {
 'use strict';
-const VERSIONE='1.0.1';
+const VERSIONE='1.1.0';
 /* ---------- utilities ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=QB.esc;
@@ -39,7 +39,9 @@ const words=s=>(String(s||'').trim().match(/\S+/g)||[]).length;
 const tm=s=>{const m=String(s||'').match(/^(\d{1,2})[:.](\d{2})/);return m?(+m[1])*60+(+m[2]):null};
 const kfmt=v=>!ok(v)?'–':v>=1e6?NF(1).format(v/1e6)+'M':v>=1e4?NF(0).format(v/1e3)+'k':NF(0).format(v);
 const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
-const CCY=a=>a==='pers'?'€':'$';
+// valuta del conto personale: euro (predefinita) o dollari, da Conti → La tua scaletta
+const PCY=()=>(C().pers&&C().pers.ccy)==='$'?'$':'€';
+const CCY=a=>a==='pers'?PCY():'$';
 const CHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5.5L20.5 5.5"/></svg>';
 const LOGO='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#f5b83d"/><circle cx="20" cy="20" r="13.5" fill="#1d3a94"/><circle cx="20" cy="20" r="9" fill="#f7f4ec"/><path d="M15 20.5l3.5 3.5L25.5 16" fill="none" stroke="#b3201f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -51,12 +53,15 @@ const DEF={
  emo:['Calmo','Fiducioso','Neutro','Ansioso','Impaziente','Annoiato','Euforico','Frustrato'],
  rules:{maxLossR:2,maxTrades:3,minSleep:6,minEnergy:3},
  axi:{stage:0,reset:'',allocStart:5000,equityStart:0,fx:1.13},
- pers:{start:0,ladder:[],rules:''},
- mt5:{map:{},tz:0},
+ pers:{start:0,ladder:[],rules:'',ccy:'€'},
+ mt5:{map:{},tz:0,from:''},
  goal:0,
  profile:'',
  lockMin:10,
- rule:''
+ rule:'',
+ dash:['semaforo','regola','partenza','contesto','risultati','axi','personale','prelievi','scadenze'],
+ dashRoutine:true,
+ tok:{pc:'',tel:'',mt5:''}
 };
 const STAGES=[
  {n:'Seed',eq:500,edge:50,mult:10,max:5000,share:0,target:7,days:30,trades:20,loss:7},
@@ -76,7 +81,7 @@ const S={cfg:null,days:{},trades:{},snaps:{},book:{},coach:{},note:{text:''}};
 function mergeCfg(doc){const c=clone(DEF);if(doc&&typeof doc==='object'){for(const k of Object.keys(doc)){if(!QB.safeKey(k))continue;const v=doc[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]))c[k]=Object.assign(c[k],clone(v));else c[k]=clone(v)}}return c}
 S.cfg=mergeCfg(null);
 const C=()=>S.cfg;
-let NOTE_EDIT=false,VIEW='oggi',CUR=today(),FORM=false,TF=null,ET='lm',DTAB='pag',RSEL='',CHED=null,CM=today().slice(0,7),NEQ='',PEND=false,RQ=0,ROS=[],AFTER=[],IMPORTING=false;
+let JUST='',LACCT='axi',NOTE_EDIT=false,VIEW='oggi',CUR=today(),FORM=false,TF=null,ET='lm',DTAB='pag',RSEL='',CHED=null,CM=today().slice(0,7),NEQ='',PEND=false,RQ=0,ROS=[],AFTER=[],IMPORTING=false;
 const JF={acct:'all',strat:'all',side:'all',res:'all',month:today().slice(0,7)};
 const AF={acct:'all',per:'all'};
 const SF={axi:{d:today(),kind:'saldo',eq:'',alloc:'',edge:'',n:'',amt:'',note:''},pers:{d:today(),kind:'saldo',eq:'',amt:'',note:''}};
@@ -108,8 +113,8 @@ function schedule(ms){if(!connected()){if(!LOCKED)status('local');return}if(STK!
 function flushAll(){const p=cacheStoreNow();if(connected()&&DIRTY.size){clearTimeout(STT);sync()}return p}
 function cacheStore(){clearTimeout(CST);CST=setTimeout(cacheStoreNow,300)}
 let CQ=Promise.resolve();
-function cacheStoreNow(){clearTimeout(CST);if(!DEK)return CQ;const key=DEK,txt=JSON.stringify({S,SH,HEAD,LAST,BASE,DIRTY:[...DIRTY.keys()],GH});CQ=CQ.then(()=>QB.sealText(key,txt,'cassaforte-dispositivo')).then(b=>{try{localStorage.setItem(VK,JSON.stringify(b))}catch(e){toast('Memoria del dispositivo piena: sincronizza ed esporta un backup')}}).catch(()=>{});return CQ}
-async function cacheLoad(){const raw=localStorage.getItem(VK);if(!raw)return;const o=QB.parseJSON(await QB.openText(DEK,JSON.parse(raw),'cassaforte-dispositivo'));const s=o.S||{};S.cfg=mergeCfg(s.cfg);for(const k of ['days','trades','snaps','book','coach'])S[k]=s[k]||{};S.note=s.note&&typeof s.note==='object'?s.note:{text:''};SH=o.SH||{};HEAD=o.HEAD||'';LAST=o.LAST||0;if(o.BASE)BASE=o.BASE;(o.DIRTY||[]).forEach(mark);GH=o.GH||null}
+function cacheStoreNow(){clearTimeout(CST);if(!DEK)return CQ;const key=DEK,txt=JSON.stringify({S,SH,HEAD,LAST,BASE,DIRTY:[...DIRTY.keys()],GH,DRAFT:FORM&&TF?TF:null});CQ=CQ.then(()=>QB.sealText(key,txt,'cassaforte-dispositivo')).then(b=>{try{localStorage.setItem(VK,JSON.stringify(b))}catch(e){toast('Memoria del dispositivo piena: sincronizza ed esporta un backup')}}).catch(()=>{});return CQ}
+async function cacheLoad(){const raw=localStorage.getItem(VK);if(!raw)return;const o=QB.parseJSON(await QB.openText(DEK,JSON.parse(raw),'cassaforte-dispositivo'));const s=o.S||{};S.cfg=mergeCfg(s.cfg);for(const k of ['days','trades','snaps','book','coach'])S[k]=s[k]||{};S.note=s.note&&typeof s.note==='object'?s.note:{text:''};SH=o.SH||{};HEAD=o.HEAD||'';LAST=o.LAST||0;if(o.BASE)BASE=o.BASE;(o.DIRTY||[]).forEach(mark);GH=o.GH||null;if(o.DRAFT&&typeof o.DRAFT==='object'){TF=Object.assign(newTF(),o.DRAFT);FORM=true}}
 const pick=(o,f)=>{const r={};Object.keys(o).sort().forEach(k=>{if(f(k,o[k]))r[k]=o[k]});return r};
 function plainOf(p){let m;if(p==='dati/config.enc')return S.cfg;if(p==='dati/conti.enc')return pick(S.snaps,()=>true);if(p==='dati/libro.enc')return pick(S.book,()=>true);if(p==='dati/mentore.enc')return pick(S.coach,()=>true);if(p==='dati/note.enc')return S.note;
  if((m=p.match(/^dati\/giorni-(\d{4}-\d{2})\.enc$/)))return pick(S.days,k=>k.startsWith(m[1]));if((m=p.match(/^dati\/trade-(\d{4}-\d{2})\.enc$/)))return pick(S.trades,(k,t)=>!!(t.d&&t.d.startsWith(m[1])));return {}}
@@ -165,7 +170,7 @@ async function wrapPasskey(dek){const{id,out}=await pkCreate(),salt=QB.rnd(16),b
 async function unwrapPasskey(w){const out=await pkGet(w.id);return QB.open(await QB.prfKey(out,QB.fromB64(w.salt)),w,'chiave-dati/passkey')}
 function saveDev(){try{localStorage.setItem(DK,JSON.stringify(DEV))}catch(e){toast('Non riesco a salvare sul dispositivo')}}
 async function afterUnlock(){LOCKED=false;document.body.classList.remove('gated');ACTIVE=Date.now();try{await cacheLoad()}catch(e){toast('Copia locale non leggibile: la riscarico dal repository');SH={};HEAD=''}
- if(DEV){DEV.fails=0;saveDev()}onHash();status(connected()?(DIRTY.size?'dirty':'ok'):'local');if(connected()){sync();clearInterval(SYNCI);SYNCI=setInterval(()=>{if(document.visibilityState==='visible')sync()},60000)}}
+ if(DEV){DEV.fails=0;saveDev()}onHash();if(FORM&&TF)toast('Ho ripreso il trade che stavi scrivendo: lo trovi in Registro');status(connected()?(DIRTY.size?'dirty':'ok'):'local');if(connected()){sync();clearInterval(SYNCI);SYNCI=setInterval(()=>{if(document.visibilityState==='visible')sync()},60000)}}
 async function lockNow(){if(LOCKED)return;await flushAll();LOCKED=true;location.reload()}
 async function wipeDevice(){localStorage.removeItem(DK);localStorage.removeItem(VK);try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()}
 // minuti di inattività prima del blocco: da 1 a 120, 10 se il valore non è valido
@@ -256,11 +261,13 @@ function persState(){const P=C().pers,L=P.ladder||[],sn=snapsOf('pers').filter(s
  if(!L.length)return{b,li:0,lv:null,prog:0,riskEur:null,done:false,sn};
  let li=L.findIndex(x=>b<x.b);const done=li<0;if(done)li=L.length-1;const lv=L[li];
  return{b,li,lv,prog:done?1:Math.max(0,Math.min(1,(b-lv.a)/((lv.b-lv.a)||1))),riskEur:b*(lv.risk||0)/100,done,sn}}
-function wdByMonth(){const fx=C().axi.fx||1.13,m={};for(const s of Object.values(S.snaps)){if(s.del||s.kind!=='wd'||!s.amt||!s.d)continue;const k=s.d.slice(0,7);m[k]=(m[k]||0)+(s.acct==='axi'?s.amt/fx:s.amt)}return m}
+function wdByMonth(){const fx=C().axi.fx||1.13,m={};for(const s of Object.values(S.snaps)){if(s.del||s.kind!=='wd'||!s.amt||!s.d)continue;const k=s.d.slice(0,7);m[k]=(m[k]||0)+(CCY(s.acct)==='$'?s.amt/fx:s.amt)}return m}
 function needRows(E){const A=Object.assign({},C().axi,{reset:C().axi.reset||today()}),fx=A.fx||1.13,T=C().goal*fx,si=Math.min(+A.stage||0,STAGES.length-1),cur=axiState().eq;let entry=A.reset;const out=[];
  for(let i=si;i<STAGES.length;i++){const s=STAGES[i];if(i>si)entry=addD(entry,STAGES[i-1].days||0);const e=E!=null?E:(i===si?cur:s.eq),al=Math.min(e*s.mult,s.max),base=e+al*s.share/100;
   out.push({s,i,e,al,r:base>0?T/base:null,date:i===si?'adesso':fLong(entry),cur:i===si,below:E!=null&&E<s.eq})}return out}
-const acctOf=(login,ccy)=>{const m=C().mt5.map||{};if(m[login])return m[login];return ccy==='EUR'?'pers':'axi'};
+// a quale conto del quaderno va un conto MT5: scelta in Conti, poi l'indicazione dell'EA (ContoQuaderno), poi la valuta
+const okAcct=a=>a==='axi'||a==='pers'?a:'';
+const acctOf=(login,ccy,hint)=>{const m=C().mt5.map||{};return okAcct(m[login])||okAcct(hint)||(ccy==='EUR'?'pers':'axi')};
 
 /* ---------- small components ---------- */
 const scale=(k,l,v)=>`<div class="f"><span>${l}</span><div class="scale" role="group" aria-label="${l}">${[1,2,3,4,5].map(n=>`<button data-act="scale" data-k="${k}" data-v="${n}" aria-pressed="${v===n}">${n}</button>`).join('')}</div></div>`;
@@ -268,19 +275,54 @@ const meter=(r,short)=>`<div class="meter${r.ok?' ok':''}"><span class="x">${esc
 const kpi=(l,v,s,c)=>`<div class="card kpi"><span class="lbl">${l}</span><b class="${c||''}">${v}</b>${s?`<small>${s}</small>`:''}</div>`;
 function dayNav(d,tpl){const t=today();return `<div class="daynav"><button class="btn sm" data-act="dprev" aria-label="Giorno precedente">‹</button><h2>${fDate(d)}${d===t?' <span class="dim small">oggi</span>':''}</h2><button class="btn sm" data-act="dnext" aria-label="Giorno successivo">›</button>${d!==t?'<button class="btn sm ghost" data-act="dtoday">Torna a oggi</button>':''}${tpl?`<select data-f="day.tpl" aria-label="Schema della routine">${Object.entries(C().routines).map(([k,r])=>`<option value="${esc(k)}"${tplOf(d)===k?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`:''}</div>`}
 
-/* ---------- view: Oggi ---------- */
-function vOggi(){const d=CUR,D=S.days[d]||{},T=C().routines[tplOf(d)]||{name:'',items:[]},it=T.items,dn=it.filter(i=>D.r&&D.r[i.id]).length,ni=d===today()?nowIdx(it,D):-1;
- return dayNav(d,true)+`<div class="grid2"><div class="sheet"><h2>${esc(T.name)}</h2>
+/* ---------- view: Oggi, la pagina principale: scegli tu cosa vedere e in che ordine (Personalizza questa pagina) ---------- */
+const DASH=[['semaforo','Semaforo operativo'],['regola','Regola della settimana'],['partenza','Come parti oggi'],['contesto','Trade da contestualizzare'],['risultati','Risultati di oggi e della settimana'],['ultimi','Ultimi trade'],['axi','Axi Select'],['personale','Conto personale'],['prelievi','Obiettivo prelievi'],['scadenze','Scadenze dei token']];
+const DASHN=Object.fromEntries(DASH);
+const dashList=()=>[...new Set((Array.isArray(C().dash)?C().dash:DEF.dash).filter(k=>DASHN[k]))];
+function dashCard(k,d,D){
+ if(k==='semaforo')return lightCard(light(d));
+ if(k==='regola')return C().rule?`<div class="card rulec"><span class="lbl">Regola della settimana</span><p>${esc(C().rule)}</p></div>`:'';
+ if(k==='partenza')return `<div class="card"><span class="lbl">Come parti oggi</span><div class="start mt">${scale('energy','Energia',D.energy)}${scale('mood','Umore',D.mood)}<label class="f sl">Ore di sonno<input type="number" inputmode="decimal" step="0.5" min="0" max="14" data-f="day.sleep" data-num data-rr value="${esc(D.sleep??'')}" placeholder="7,5"></label></div></div>`;
+ if(k==='contesto')return ctxCard();
+ if(k==='risultati')return resCard();
+ if(k==='ultimi')return lastCard();
+ if(k==='axi')return axiMini();
+ if(k==='personale')return persMini();
+ if(k==='prelievi')return goalMini();
+ if(k==='scadenze')return tokCard();
+ return ''}
+function vOggi(){const d=CUR,D=S.days[d]||{},T=C().routines[tplOf(d)]||{name:'',items:[]},it=T.items,dn=it.filter(i=>D.r&&D.r[i.id]).length,ni=d===today()?nowIdx(it,D):-1,routine=C().dashRoutine!==false,cards=dashList().map(k=>dashCard(k,d,D)).join('');
+ const sheet=`<div class="sheet"><h2>${esc(T.name)}</h2>
  <div class="prog"><b>${dn}/${it.length}</b><div class="sq" aria-hidden="true">${it.map(i=>`<i class="${D.r&&D.r[i.id]?'on':''}"></i>`).join('')}</div><span>${it.length?pc(dn/it.length)+' della routine':''}</span></div>
  ${it.length?`<ol class="sched">${it.map((x,i)=>{const v=D.r&&D.r[x.id];return `<li class="${v?'done':''}${i===ni?' now':''}"><span class="t">${esc(x.t)}</span><button class="tick" data-act="rt" data-i="${esc(x.id)}" aria-pressed="${!!v}" aria-label="${esc(x.x)}"><i>${CHK}</i></button><div class="x"><span>${esc(x.x)}</span>${v&&v!==true?`<small>fatto alle ${esc(v)}</small>`:''}</div></li>`}).join('')}</ol>`:'<p>Schema vuoto: aggiungi le attività in Routine.</p>'}
- <label class="f mt">Nota del giorno<textarea data-f="day.note" rows="2" placeholder="Clienti, cambi di programma, com'è andata">${esc(D.note||'')}</textarea></label></div>
- <div class="stackv">${lightCard(light(d))}${C().rule?`<div class="card rulec"><span class="lbl">Regola della settimana</span><p>${esc(C().rule)}</p></div>`:''}
- <div class="card"><span class="lbl">Come parti oggi</span><div class="start mt">${scale('energy','Energia',D.energy)}${scale('mood','Umore',D.mood)}<label class="f sl">Ore di sonno<input type="number" inputmode="decimal" step="0.5" min="0" max="14" data-f="day.sleep" data-num data-rr value="${esc(D.sleep??'')}" placeholder="7,5"></label></div></div>
- ${ctxCard()}${axiMini()}${persMini()}${goalMini()}</div></div>`}
+ <label class="f mt">Nota del giorno<textarea data-f="day.note" rows="2" placeholder="Clienti, cambi di programma, com'è andata">${esc(D.note||'')}</textarea></label></div>`;
+ return dayNav(d,routine)+(routine?`<div class="grid2">${sheet}<div class="stackv">${cards}</div></div>`:`<div class="dashgrid">${cards}</div>`)+dashEditor()}
+function dashEditor(){const on=dashList(),off=DASH.map(x=>x[0]).filter(k=>!on.includes(k));
+ return `<details class="card mt" data-open="dash"${OPEN.dash?' open':''}><summary>Personalizza questa pagina</summary><p class="small muted">Scegli cosa vedere e in che ordine. La scelta vale su tutti i tuoi dispositivi; le sezioni complete restano nelle loro pagine.</p>
+ <label class="cb mt"><input type="checkbox" data-f="cfg.dashRoutine"${C().dashRoutine!==false?' checked':''}> Routine del giorno a sinistra</label>
+ <ol class="edl dash">${on.map((k,i)=>`<li><span>${esc(DASHN[k])}</span><button class="btn sm ghost" data-act="dmv" data-k="${k}" data-d="-1" aria-label="Sposta su"${i?'':' disabled'}>↑</button><button class="btn sm ghost" data-act="dmv" data-k="${k}" data-d="1" aria-label="Sposta giù"${i<on.length-1?'':' disabled'}>↓</button><button class="btn sm ghost" data-act="doff" data-k="${k}" aria-label="Nascondi">✕</button></li>`).join('')}</ol>
+ ${off.length?`<p class="lbl mt">Nascosti</p><div class="chips mt">${off.map(k=>`<button class="chip" data-act="don" data-k="${k}">+ ${esc(DASHN[k])}</button>`).join('')}</div>`:''}</details>`}
+function resCard(){const t=today(),wk=addD(t,-((parse(t).getDay()+6)%7)),E=liveT().filter(isExec);
+ const row=(a,from)=>{const x=E.filter(z=>z.acct===a&&z.d>=from&&z.d<=t),r=sum(x,z=>z.R||0),p=sum(x,z=>z.pnl||0);return `<td class="n">${x.length}</td><td class="n ${x.length?cls(r):''}">${x.length?fR(r):'–'}</td><td class="n ${x.length?cls(p):''}">${x.length?smon(p,CCY(a)):'–'}</td>`};
+ return `<div class="card"><span class="lbl">Risultati</span><div class="scroll mt"><table><thead><tr><th></th><th class="n">Trade</th><th class="n">R</th><th class="n">PnL</th></tr></thead><tbody>${[['axi','Axi'],['pers','Personale']].map(([a,l])=>`<tr><td>${l} · oggi</td>${row(a,t)}</tr><tr><td>${l} · settimana</td>${row(a,wk)}</tr>`).join('')}</tbody></table></div></div>`}
+function lastCard(){const a=tlist().slice(0,5);
+ return `<div class="card"><div class="row" style="justify-content:space-between"><span class="lbl">Ultimi trade</span><a class="small" href="#registro">Registro</a></div>${a.length?`<div class="stackv mt" style="gap:6px">${a.map(t=>`<button class="btn sm ghost" style="justify-content:space-between;width:100%" data-act="tedit" data-id="${esc(t._id)}"><span>${esc(fShort(t.d))} · ${esc(t.sym||'—')} · ${t.acct==='pers'?'Personale':'Axi'}${t.todo||needsCtx(t)?' · da contestualizzare':''}</span><span class="mono ${t.stato==='skip'||t.esito==='open'?'':cls(t.R)}">${t.stato==='skip'?'scartato':t.esito==='open'?'aperto':fR(t.R)}</span></button>`).join('')}</div>`:'<p class="small muted mt">Nessun trade ancora.</p>'}</div>`}
+/* ---------- scadenze dei token (le date le inserisci tu: il browser non può leggerle da GitHub) ---------- */
+const TOK=[['pc','Token PC','quaderno-pc'],['tel','Token telefono','quaderno-telefono'],['mt5','Token MT5','quaderno-mt5']];
+const tokDate=k=>{const v=(C().tok||{})[k];return /^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:''};
+const tokDays=k=>tokDate(k)?diffD(today(),tokDate(k)):null;
+const tokTxt=g=>g<0?'scaduto':g===0?'scade oggi':'scade tra '+g+(g===1?' giorno':' giorni');
+function tokCard(){
+ return `<div class="card"><span class="lbl">Scadenze dei token</span>${TOK.map(([k,l,n])=>{const g=tokDays(k);return `<div class="meter${g!=null&&g>14?' ok':''}"><span class="x">${l}<br><span class="mono dim" style="font-size:13px">${n}</span></span><div class="bar${g==null?'':g<=3?' bad':g<=14?' warn':''}"><i style="width:${g==null?0:Math.max(4,Math.min(100,Math.round(g/90*100)))}%"></i></div><span class="v">${g==null?'data da impostare':esc(tokTxt(g)+' · '+fShort(tokDate(k)))}</span></div>`}).join('')}
+ <details class="mt" data-open="tokedit"${OPEN.tokedit?' open':''}><summary class="small">Imposta le date di scadenza</summary><div class="fg mt">${TOK.map(([k,l])=>`<label class="f">${l}<input type="date" data-f="cfg.tok.${k}" value="${esc(tokDate(k))}"></label>`).join('')}</div><p class="stepnote">È la data di <i>Expiration</i> che scegli su GitHub quando crei il token. Per rinnovare: crea il nuovo token, inseriscilo in Note → Cassaforte e collegamento → Aggiorna token (per MT5 negli Input dell’EA), aggiorna qui la data e cancella il vecchio token su GitHub.</p></details></div>`}
+function tokBanner(){const a=TOK.map(([k,l])=>({l,g:tokDays(k)})).filter(x=>x.g!=null&&x.g<=7);
+ if(a.length)return `<div class="banner" style="border-color:#5a4416;color:var(--amber)">${esc(a.map(x=>x.l+' '+tokTxt(x.g)).join(' · '))}: rinnovalo e aggiorna la data in <a href="#note">Note → Scadenze dei token</a>.</div>`;
+ // nessuna data ancora: in Oggi un invito ad attivare il promemoria
+ return VIEW==='oggi'&&!TOK.some(([k])=>tokDate(k))?`<div class="banner">Promemoria delle scadenze non ancora attivo: scrivi le date dei tuoi token in <a href="#note">Note → Scadenze dei token</a>.</div>`:''}
 function ctxCard(){const n=liveT().filter(t=>t.todo||needsCtx(t)).length;return n?`<div class="card" style="border-color:#5a4416"><span class="lbl">Registro</span><h3 class="mt">${n} ${n===1?'trade da contestualizzare':'trade da contestualizzare'}</h3><p class="small muted">Indica la checklist usata, o il motivo se era fuori checklist, e due righe di contesto.</p><button class="btn go sm mt" data-act="gotodo">Apri</button></div>`:''}
 function lightCard(L){const lab=['Via libera: segui la checklist','Prudenza: rischio dimezzato','Stop: oggi niente trade'][L.l];return `<div class="card light l${L.l}"><div class="tl" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="lbl">Semaforo operativo</span><b>${lab}</b><p class="small muted">${L.why.length?esc(cap(L.why.join(' · '))):'Sonno, energia e limiti di giornata nella norma.'}${L.n?' · oggi '+L.n+' trade, '+fR(L.sum):''}</p></div></div>`}
 function axiMini(){const A=axiState();if(!A.nx)return '';return `<div class="card mini"><div class="row" style="justify-content:space-between"><span class="lbl">Axi Select · ${esc(A.st.n)}</span><a class="small" href="#conti">Apri Conti</a></div><h3>${A.okN} requisiti su ${A.reqs.length} per ${esc(A.nx.n)}</h3>${A.reqs.map(r=>meter(r,true)).join('')}${A.margin!=null?`<p class="small ${A.marginPct<.02?'neg':'muted'}">Margine prima del −${A.st.loss}%: <span class="mono">${mon(A.margin,'$')}</span></p>`:''}</div>`}
-function persMini(){const P=persState(),L=C().pers.ladder||[];return `<div class="card mini"><div class="row" style="justify-content:space-between"><span class="lbl">Conto personale</span><a class="small" href="#conti">Scaletta</a></div><h3>Livello ${P.li+1} di ${L.length}${P.done?' · scaletta completata':''}</h3><div class="big">${mon(P.b,'€')}</div>${P.lv?`<div class="meter"><span class="x small">verso ${mon(P.lv.b,'€')}</span><div class="bar"><i style="width:${Math.round(P.prog*100)}%"></i></div><span class="v">${pc(P.prog)}</span></div><p class="small muted">Rischio a trade <span class="mono">${mon(P.riskEur,'€')}</span> (${n2(P.lv.risk)}%) · al massimo ${esc(P.lv.max)} trade al giorno</p>`:''}</div>`}
+function persMini(){const P=persState(),L=C().pers.ladder||[];return `<div class="card mini"><div class="row" style="justify-content:space-between"><span class="lbl">Conto personale</span><a class="small" href="#conti">Scaletta</a></div><h3>Livello ${P.li+1} di ${L.length}${P.done?' · scaletta completata':''}</h3><div class="big">${mon(P.b,PCY())}</div>${P.lv?`<div class="meter"><span class="x small">verso ${mon(P.lv.b,PCY())}</span><div class="bar"><i style="width:${Math.round(P.prog*100)}%"></i></div><span class="v">${pc(P.prog)}</span></div><p class="small muted">Rischio a trade <span class="mono">${mon(P.riskEur,PCY())}</span> (${n2(P.lv.risk)}%) · al massimo ${esc(P.lv.max)} trade al giorno</p>`:''}</div>`}
 function goalMini(){const k=today().slice(0,7),v=wdByMonth()[k]||0,g=C().goal||0;if(!g)return '';return `<div class="card mini"><span class="lbl">Obiettivo prelievi</span><h3>${mon(v,'€')} di ${mon(g,'€')} a ${MM[+k.slice(5)-1]}</h3><div class="bar"><i style="width:${Math.min(100,Math.round(v/g*100))}%"></i></div><p class="small muted mt">Somma dei prelievi dai due conti, registrati in Conti.</p></div>`}
 
 /* ---------- view: Routine ---------- */
@@ -321,8 +363,13 @@ function vOpera(){const d=CUR,D=S.days[d]||{},R=C().rules;
 
 /* ---------- view: Registro (the book) ---------- */
 const pb=(k,v,l)=>`<button class="pbtn" data-act="jf" data-k="${k}" data-v="${esc(v)}" aria-pressed="${JF[k]===v}">${esc(l)}</button>`;
-function vRegistro(){const all=tlist(),F=JF,money=F.acct!=='all',c=CCY(F.acct),val=t=>money?(t.pnl!=null?t.pnl:0):(t.R!=null?t.R:0);
- const pass=t=>(F.acct==='all'||t.acct===F.acct)&&(F.strat==='all'||t.strat===F.strat)&&(F.side==='all'||(t.stato!=='skip'&&t.dir===F.side))&&(F.res==='all'||(F.res==='todo'?(t.todo||needsCtx(t)):F.res==='skip'?t.stato==='skip':F.res==='win'?t.stato!=='skip'&&val(t)>0:t.stato!=='skip'&&val(t)<0));
+// filtri del Registro: un trade è visibile solo se li passa tutti
+const jfVal=t=>JF.acct!=='all'?(t.pnl!=null?t.pnl:0):(t.R!=null?t.R:0);
+const jfPass=t=>{const F=JF;return(F.acct==='all'||t.acct===F.acct)&&(F.strat==='all'||t.strat===F.strat)&&(F.side==='all'||(t.stato!=='skip'&&t.dir===F.side))&&(F.res==='all'||(F.res==='todo'?(t.todo||needsCtx(t)):F.res==='skip'?t.stato==='skip':F.res==='win'?t.stato!=='skip'&&jfVal(t)>0:t.stato!=='skip'&&jfVal(t)<0))};
+const jfDesc=()=>[JF.acct!=='all'?'conto '+(JF.acct==='pers'?'Personale':'Axi'):'',JF.strat!=='all'?(JF.strat==='-'?'fuori checklist':'setup '+JF.strat):'',JF.side!=='all'?(JF.side==='sell'?'solo short':'solo long'):'',JF.res!=='all'?({win:'solo win',loss:'solo loss',skip:'solo scartati',todo:'da contestualizzare'}[JF.res]||''):''].filter(Boolean).join(' · ');
+const jfClear=()=>{JF.acct='all';JF.strat='all';JF.side='all';JF.res='all'};
+function vRegistro(){const all=tlist(),F=JF,money=F.acct!=='all',c=CCY(F.acct),val=jfVal;
+ const pass=jfPass;if(JUST)AFTER.push(()=>{const e=$('.entry.just');if(e)e.scrollIntoView({block:'center'});setTimeout(()=>{JUST=''},2500)});
  const base=all.filter(pass),ex=base.filter(isExec),inM=base.filter(t=>t.d.slice(0,7)===F.month),mEx=inM.filter(isExec),st=stats(ex);
  const net=sum(ex,val),best=ex.length?Math.max(...ex.map(val)):null,mNet=sum(mEx,val),todo=all.filter(t=>t.todo||needsCtx(t)).length,fm=v=>money?smon(v,c):fR(v);
  const lp=Object.keys(S.days).filter(d=>S.days[d].page).sort().pop();let q=C().rule||(lp?String(S.days[lp].page).trim():'Aspetta il setup: se manca un punto della checklist, non è un trade.');if(q.length>220)q=q.slice(0,220)+'…';
@@ -330,18 +377,19 @@ function vRegistro(){const all=tlist(),F=JF,money=F.acct!=='all',c=CCY(F.acct),v
  return (FORM&&TF?tradeForm():'')+`<div class="book"><div class="spread">
  <div class="page l"><h2 class="ptitle">${LOGO}Registro personale</h2><p class="psub">Quaderno di bordo</p><hr class="prule">
  <div class="pin"><h4>Riepilogo conto</h4><div class="rw"><span>N° operazioni</span><b>${ex.length}</b></div><div class="rw"><span>${money?'PnL netto':'Risultato'}</span><b class="${pcls(net)}">${fm(net)}</b></div><div class="rw"><span>Win rate</span><b>${pc(st.win)}</b></div><div class="rw"><span>R medio</span><b class="${pcls(st.avg)}">${fR(st.avg)}</b></div><div class="rw"><span>Miglior trade</span><b class="${pcls(best)}">${best==null?'–':fm(best)}</b></div><div class="rw"><span>Setup scartati</span><b>${base.filter(t=>t.stato==='skip').length}</b></div></div>
- <p class="plab">Conto</p><div class="prow">${pb('acct','all','Tutti (R)')}${pb('acct','axi','Axi $')}${pb('acct','pers','Personale €')}</div>
+ <p class="plab">Conto</p><div class="prow">${pb('acct','all','Tutti (R)')}${pb('acct','axi','Axi $')}${pb('acct','pers','Personale '+PCY())}</div>
  <p class="plab">Setup</p><div class="prow">${C().checklists.map(x=>pb('strat',x.id,x.id)).join('')}${pb('strat','-','Fuori checklist')}<button class="pbtn" data-act="tnew">+ Nuovo trade</button></div>
  <div class="row" style="gap:6px 26px;align-items:flex-start"><div><p class="plab">Filtra per side</p><div class="prow">${pb('side','buy','Long')}${pb('side','sell','Short')}</div></div><div><p class="plab">Filtra per risultato</p><div class="prow">${pb('res','win','Win')}${pb('res','loss','Loss')}${pb('res','skip','Scartati')}${pb('res','todo','Da contestualizzare')}</div></div></div>
  <p class="plab">MetaTrader 5</p><div class="prow"><label class="pbtn filebtn">Importa CSV<input type="file" accept=".csv,text/csv,text/plain" data-file="mt5"></label>${connected()?'<button class="pbtn" data-act="resync">Sincronizza ora</button>':''}<a class="pbtn" href="#conti">Collega MT5</a></div>${SYNC.msg?`<p class="small muted">${esc(SYNC.msg)}</p>`:''}
  <blockquote class="quote">«${esc(q)}»</blockquote></div>
- <div class="page r"><div class="ribbon"></div><div class="rhead"><p class="hmonth">${esc(fMonth(F.month))}</p>${todo?`<p class="small"><span class="todo">${todo} da contestualizzare</span> indica la checklist (o il motivo) e due righe di contesto</p>`:''}</div>
- ${inM.length?inM.map(entry).join(''):`<p class="empty-hand">Nessuna operazione registrata<small>in ${MM[+mm[1]-1]} ${esc(mm[0])}</small></p>`}
+ <div class="page r"><div class="ribbon"></div><div class="rhead"><p class="hmonth">${esc(fMonth(F.month))}</p>${todo?`<p class="small"><span class="todo">${todo} da contestualizzare</span> indica la checklist (o il motivo) e due righe di contesto</p>`:''}${jfDesc()?`<p class="small"><span class="todo">Filtri attivi: ${esc(jfDesc())}</span> <button class="pbtn" data-act="jfclear">Mostra tutto</button></p>`:''}</div>
+ ${inM.length?inM.map(entry).join(''):`<p class="empty-hand">Nessuna operazione${jfDesc()?' con questi filtri':' registrata'}<small>in ${MM[+mm[1]-1]} ${esc(mm[0])}</small></p>`}
  <div class="pfoot"><button class="corner" data-act="jmonth" data-v="-1" aria-label="Mese precedente">◄</button><div><h4>Riepilogo ${MM[+mm[1]-1]} ${esc(mm[0])}</h4><p>trade: ${mEx.length} · ${money?'PnL':'R'}: <b class="${pcls(mNet)}">${fm(mNet)}</b> · win: ${pc(stats(mEx).win)}</p></div><button class="corner nx" data-act="jmonth" data-v="1" aria-label="Mese successivo">►</button></div></div>
  </div></div>`}
 function entry(t){const c=CCY(t.acct),sk=t.stato==='skip',ck=C().checklists.find(x=>x.id===t.strat),op=t.esito==='open';
- return `<div class="entry" role="button" tabindex="0" data-act="tedit" data-id="${esc(t._id)}"><span class="ed">${esc(fDM(t.d))}<br>${esc(t.h||'')}</span><span class="es">${esc(t.sym||'—')}${sk?'<i class="stamp skip">SCARTATO</i>':`<i class="stamp ${t.dir==='sell'?'sell':'buy'}">${t.dir==='sell'?'SELL':'BUY'}</i>`}${t.todo||needsCtx(t)?'<span class="todo">da contestualizzare</span>':''}<br><small>${esc(originLabel(t))} · ${t.acct==='pers'?'Personale':'Axi'}${t.chkOk?' · checklist ✓':''}${op?' · aperto':''}</small></span><span class="ev ${pcls(t.R)}">${sk||op?'–':fR(t.R)}<br><small>${sk||op?'':smon(t.pnl,c)}</small></span></div>`}
-function newTF(p){return Object.assign({d:today(),h:hm(),acct:'axi',sym:'',dir:'buy',strat:'',motivo:'',ctx:'',chk:{},chkOk:false,entry:'',sl:'',tp:'',size:'',risk:'',esito:'open',pnl:'',emo:'',err:[],good:[],note:'',stato:'ok',be:false},p||{})}
+ return `<div class="entry${t._id===JUST?' just':''}" role="button" tabindex="0" data-act="tedit" data-id="${esc(t._id)}"><span class="ed">${esc(fDM(t.d))}<br>${esc(t.h||'')}</span><span class="es">${esc(t.sym||'—')}${sk?'<i class="stamp skip">SCARTATO</i>':`<i class="stamp ${t.dir==='sell'?'sell':'buy'}">${t.dir==='sell'?'SELL':'BUY'}</i>`}${t.todo||needsCtx(t)?'<span class="todo">da contestualizzare</span>':''}<br><small>${esc(originLabel(t))} · ${t.acct==='pers'?'Personale':'Axi'}${t.chkOk?' · checklist ✓':''}${op?' · aperto':''}</small></span><span class="ev ${pcls(t.R)}">${sk||op?'–':fR(t.R)}<br><small>${sk||op?'':smon(t.pnl,c)}</small></span></div>`}
+// il conto proposto è quello del filtro attivo, altrimenti l'ultimo usato
+function newTF(p){return Object.assign({d:today(),h:hm(),acct:JF.acct!=='all'?JF.acct:LACCT,sym:'',dir:'buy',strat:'',motivo:'',ctx:'',chk:{},chkOk:false,entry:'',sl:'',tp:'',size:'',risk:'',esito:'open',pnl:'',emo:'',err:[],good:[],note:'',stato:'ok',be:false},p||{})}
 function tradeForm(){const t=TF,c=CCY(t.acct),sk=t.stato==='skip',o=(v,l,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(l)}</option>`;
  AFTER.push(updCalc);
  return `<form class="card tform" id="tform" data-form="tform" style="margin-bottom:22px"><div class="row" style="justify-content:space-between"><h3>${t.id?'Modifica trade':'Nuovo trade'}${t.src==='mt5'?' <span class="badge">da MT5</span>':''}</h3><div class="seg">${[['ok','Eseguito'],['skip','Scartato']].map(([v,l])=>`<button type="button" class="chip" data-act="tfset" data-k="stato" data-v="${v}" aria-pressed="${t.stato===v}">${l}</button>`).join('')}</div></div>
@@ -349,7 +397,7 @@ function tradeForm(){const t=TF,c=CCY(t.acct),sk=t.stato==='skip',o=(v,l,cur)=>`
  ${t.strat==='-'?`<label class="f mt">Motivo · obbligatorio<select id="tf-motivo" data-tf="motivo">${o('','Scegli il motivo',t.motivo)}${MOTIVI.map(m=>o(m,m,t.motivo)).join('')}</select></label>`:''}
  <label class="f mt">${t.stato==='skip'?'Perché l’ho scartato':'Contesto · obbligatorio'}<textarea id="tf-ctx" data-tf="ctx" rows="2" placeholder="${t.strat==='-'?'Perché sono entrato fuori checklist e cosa ho visto':'Cosa ho visto: livello, conferme, timeframe'}">${esc(t.ctx||'')}</textarea></label></div>
  <div class="fg mt"><label class="f">Data<input type="date" id="tf-d" data-tf="d" value="${esc(t.d)}"></label><label class="f">Ora<input type="time" id="tf-h" data-tf="h" value="${esc(t.h)}"></label>
- <label class="f">Conto<select id="tf-acct" data-tf="acct" data-rr>${o('axi','Axi Select ($)',t.acct)}${o('pers','Personale (€)',t.acct)}</select></label>
+ <label class="f">Conto<select id="tf-acct" data-tf="acct" data-rr>${o('axi','Axi Select ($)',t.acct)}${o('pers','Personale ('+PCY()+')',t.acct)}</select></label>
  <label class="f">Strumento<input id="tf-sym" data-tf="sym" list="syms" autocomplete="off" value="${esc(t.sym)}" placeholder="XAUUSD"></label>
  <label class="f">Direzione<select id="tf-dir" data-tf="dir">${o('buy','Buy · long',t.dir)}${o('sell','Sell · short',t.dir)}</select></label>
 
@@ -369,7 +417,9 @@ function tfSave(){const miss=!TF.strat?'Indica da quale checklist viene il trade
  t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;if(t.strat!=='-')t.motivo='';if(!needsCtx(t))delete t.todo;
  t.ts=t.ts||Date.now();const old=S.trades[id];if(old&&old.d&&old.d.slice(0,7)!==t.d.slice(0,7))mark(QB.tradeFile(old.d));S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);
  if(from){const D=S.days[t.d];if(D&&D.ops&&D.ops[from]){delete D.ops[from];saveDay(t.d)}}
- FORM=false;TF=null;JF.month=t.d.slice(0,7);toast('Trade salvato');render()}
+ // il trade appena salvato deve vedersi: se un filtro lo nasconde, i filtri si tolgono; poi si evidenzia
+ FORM=false;TF=null;LACCT=t.acct==='pers'?'pers':'axi';JF.month=t.d.slice(0,7);const vis=jfPass(Object.assign({},t,{_id:id}));if(!vis)jfClear();
+ JUST=id;toast(vis?'Trade salvato':'Trade salvato: ho tolto i filtri che lo nascondevano');cacheStoreNow();schedule(800);render()}
 
 /* ---------- view: Analisi ---------- */
 function deep(E,val){const v=E.map(val),n=E.length,w=v.filter(x=>x>0),l=v.filter(x=>x<0),gw=sum(w),gl=-sum(l),R=E.filter(t=>t.R!=null).map(t=>t.R);
@@ -381,7 +431,7 @@ function vAnalisi(){const F=AF,money=F.acct!=='all',c=CCY(F.acct),from=F.per==='
  const T=tlist().filter(t=>(F.acct==='all'||t.acct===F.acct)&&t.d>=from),E=T.filter(isExec).sort(asc),val=t=>money?(t.pnl!=null?t.pnl:0):(t.R!=null?t.R:0),X=deep(E,val),fm=v=>money?smon(v,c):fR(v);
  const base=money?(F.acct==='axi'?C().axi.equityStart:C().pers.start):null,skips=T.filter(t=>t.stato==='skip').length;
  AFTER.push(()=>lineChart('ch-cum',X.pts,{fmt:money?v=>(v<0?'−':'')+(c==='$'?'$':'')+NF(0).format(Math.abs(v))+(c==='€'?'€':''):v=>sgn(v,1)+'R',zero:true,empty:'In attesa del primo trade'}));
- return `<div class="hd2"><div><h2 class="sec">Analisi</h2><p class="muted">${E.length} trade analizzati${skips?' · '+skips+' setup scartati':''}</p></div><div class="row"><div class="seg">${afb('acct','all','Tutti (R)')}${afb('acct','axi','Axi $')}${afb('acct','pers','Personale €')}</div><div class="seg">${afb('per','all','Tutto')}${afb('per','30','30 g')}${afb('per','90','90 g')}</div></div></div>
+ return `<div class="hd2"><div><h2 class="sec">Analisi</h2><p class="muted">${E.length} trade analizzati${skips?' · '+skips+' setup scartati':''}</p></div><div class="row"><div class="seg">${afb('acct','all','Tutti (R)')}${afb('acct','axi','Axi $')}${afb('acct','pers','Personale '+PCY())}</div><div class="seg">${afb('per','all','Tutto')}${afb('per','30','30 g')}${afb('per','90','90 g')}</div></div></div>
  ${money?'':'<div class="banner">In “Tutti” i risultati sono in R: Axi in dollari e Personale in euro non si sommano. Scegli un conto per vedere i soldi.</div>'}
  <div class="hero3"><div><span class="lbl">${money?'PnL netto':'Risultato netto'}</span><div class="hero ${cls(X.net)}">${fm(X.net)}</div>${base&&E.length?`<span class="muted mono small">${sgn(X.net/base*100,1)}% sul capitale iniziale</span>`:''}</div><div><span class="lbl">Efficienza</span><div class="hero m ${cls(X.avgR)}">${ok(X.avgR)?fR(X.avgR):'–'}</div><span class="muted small">R medio a trade</span></div><div><span class="lbl">Trade totali</span><div class="hero">${E.length}</div></div></div>
  <div class="kpis">${kpi('Win rate',pc(X.win),X.n?X.wins+' vinti su '+X.n:'')}${kpi('Profit factor',X.pf===Infinity?'∞':n2(X.pf),'guadagni / perdite')}${kpi('Max drawdown',X.n?fm(X.dd):'–','dal picco',X.dd<0?'neg':'')}${kpi('Miglior trade',X.n?fm(X.best):'–','',cls(X.best))}${kpi('Peggior trade',X.n?fm(X.worst):'–','',cls(X.worst))}${kpi('Checklist completa',pc(X.chk),'dei trade eseguiti')}</div>
@@ -420,13 +470,13 @@ const blk=(t,a)=>{a=arrS(a);return a.length?`<div><h4>${t}</h4><ul>${a.map(x=>`<
 const pj=t=>{if(!t)return null;const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;try{return QB.parseJSON(t.slice(a,b+1))}catch(e){return null}};
 function coachData(P){const from=addD(today(),-P+1),cut=(s,n)=>{s=String(s||'').trim();return s.length>n?s.slice(0,n)+'…':s},giorni=[];
  for(let d=from;d<=today();d=addD(d,1)){const D=S.days[d];if(!D)continue;giorni.push({data:d,giorno:GG[parse(d).getDay()],routine_pct:Math.round(rp(d)*100),umore:D.mood??null,energia:D.energy??null,sonno_ore:D.sleep??null,pregi:D.good||[],errori:D.err||[],pregio:cut(D.q&&D.q.bene,200),errore:cut(D.q&&D.q.err,200),gestione:cut(D.q&&D.q.gest,200),pagina:cut(D.page,350),nota:cut(D.note,150)})}
- const trade=tlist().filter(t=>t.d>=from).reverse().map(t=>({data:t.d,ora:t.h,conto:t.acct==='pers'?'personale €':'axi $',strumento:t.sym,dir:t.dir,origine:originLabel(t),motivo_fuori_checklist:t.motivo||null,contesto:cut(t.ctx,200),stato:t.stato==='skip'?'scartato':'eseguito',checklist_completa:!!t.chkOk,rr_pianificato:t.rr??null,esito:t.esito,R:t.R??null,pnl:t.pnl??null,emozione:t.emo||null,errori:t.err||[],pregi:t.good||[],nota:cut(t.note,150)}));
+ const trade=tlist().filter(t=>t.d>=from).reverse().map(t=>({data:t.d,ora:t.h,conto:t.acct==='pers'?'personale '+PCY():'axi $',strumento:t.sym,dir:t.dir,origine:originLabel(t),motivo_fuori_checklist:t.motivo||null,contesto:cut(t.ctx,200),stato:t.stato==='skip'?'scartato':'eseguito',checklist_completa:!!t.chkOk,rr_pianificato:t.rr??null,esito:t.esito,R:t.R??null,pnl:t.pnl??null,emozione:t.emo||null,errori:t.err||[],pregi:t.good||[],nota:cut(t.note,150)}));
  const A=axiState();return{periodo_giorni:P,regole_semaforo:C().rules,regola_della_settimana:C().rule||null,axi:{fase:A.st.n,equity:A.eq,requisiti:A.reqs.map(r=>r.k+': '+r.txt)},giorni,trade}}
 /* ---------- view: Conti ---------- */
 function vConti(){const A=axiState(),P=persState(),L=C().pers.ladder||[];
  const head=!C().axi.reset?'Imposta la fase e la data di inizio in “Impostazioni Axi”.':A.nx?`${A.st.n}: ${A.okN} requisiti su ${A.reqs.length}. Il passaggio a ${A.nx.n} è possibile dal ${fLong(addD(A.A.reset,A.st.days))}${A.days>=A.st.days?' (già maturato)':''}.`:'Sei nella fase più alta di Axi Select.';
  AFTER.push(()=>lineChart('ch-axi',A.sn.filter(s=>s.eq!=null).map(s=>({y:s.eq,xl:fShort(s.d),tip:fShort(s.d)+': '+mon(s.eq,'$')})),{fmt:v=>'$'+NF(0).format(v),target:A.nx?A.nx.eq:null,tlab:A.nx?mon(A.nx.eq,'$')+' per '+A.nx.n:'',empty:'Aggiungi un saldo per vedere la curva'}));
- AFTER.push(()=>lineChart('ch-pers',P.sn.map(s=>({y:s.eq,xl:fShort(s.d),tip:fShort(s.d)+': '+mon(s.eq,'€')})),{fmt:v=>NF(0).format(v)+'€',target:P.lv?P.lv.b:null,tlab:P.lv?'livello '+(P.li+2>L.length?L.length:P.li+2)+' da '+NF(0).format(P.lv.b)+' €':'',empty:'Aggiungi un saldo per vedere la curva'}));
+ AFTER.push(()=>lineChart('ch-pers',P.sn.map(s=>({y:s.eq,xl:fShort(s.d),tip:fShort(s.d)+': '+mon(s.eq,PCY())})),{fmt:v=>PCY()==='$'?'$'+NF(0).format(v):NF(0).format(v)+'€',target:P.lv?P.lv.b:null,tlab:P.lv?'livello '+(P.li+2>L.length?L.length:P.li+2)+' da '+mon(P.lv.b,PCY()):'',empty:'Aggiungi un saldo per vedere la curva'}));
  const sl=A.sn.slice().reverse().concat(snapsOf('axi').filter(s=>s.kind!=='saldo').reverse());
  return `<h2 class="sec">Conti</h2><p class="lead">${esc(head)}</p><div class="grid2 mt">
  <div class="card"><div class="row" style="justify-content:space-between"><span class="lbl">Axi Select · conto in dollari</span><span class="badge ok">${esc(A.st.n)}</span></div>
@@ -437,11 +487,11 @@ function vConti(){const A=axiState(),P=persState(),L=C().pers.ladder||[];
  ${snapForm('axi')}
  <details class="card sub mt" data-open="axiset"${OPEN.axiset?' open':''}><summary>Impostazioni Axi</summary><div class="fg"><label class="f">Fase attuale<select data-f="cfg.axi.stage" data-num>${STAGES.map((s,i)=>`<option value="${i}"${i===A.si?' selected':''}>${s.n}</option>`).join('')}</select></label><label class="f">Inizio fase (reset)<input type="date" data-f="cfg.axi.reset" value="${esc(A.A.reset)}"></label><label class="f">Allocation a inizio fase $<input inputmode="decimal" data-f="cfg.axi.allocStart" data-num data-rr value="${esc(A.A.allocStart)}"></label><label class="f">Equity a inizio fase $<input inputmode="decimal" data-f="cfg.axi.equityStart" data-num data-rr value="${esc(A.A.equityStart)}"></label><label class="f">Cambio EUR/USD<input inputmode="decimal" data-f="cfg.axi.fx" data-num data-rr value="${esc(A.A.fx)}"></label></div><p class="stepnote">L’allocation di partenza (5.000 $) è una stima: equity × 10 con tetto a 5.000 $ in Seed. Controlla il numero esatto nel portale.</p></details>
  ${sl.length?`<details class="card sub mt" data-open="axilist"${OPEN.axilist?' open':''}><summary>Storico registrazioni (${sl.length})</summary>${snapTable(sl,'$')}</details>`:''}</div>
- <div class="stackv"><div class="card"><span class="lbl">Conto personale · in euro</span>${P.lv?`<h3 class="mt">Livello ${P.li+1}: da ${mon(P.lv.a,'€')} a ${mon(P.lv.b,'€')}</h3>`:''}<div class="mini"><div class="big">${mon(P.b,'€')}</div></div>
- ${L.length?`<div class="stairs">${L.map((s,i)=>`<div class="${i<P.li?'past':i===P.li?'cur':''}" style="height:${Math.round(22+78*(L.length>1?i/(L.length-1):1))}%">${i===P.li?'<span class="here">sei qui</span>':''}<b>${kfmt(s.b)}</b><span>L${i+1}</span></div>`).join('')}</div><p class="small muted">${P.lv?`Rischio a trade ${mon(P.riskEur,'€')} (${n2(P.lv.risk)}%) · al massimo ${esc(P.lv.max)} trade al giorno · ${pc(P.prog)} del livello`:''}</p>`:''}
+ <div class="stackv"><div class="card"><span class="lbl">Conto personale · in ${PCY()==='$'?'dollari':'euro'}</span>${P.lv?`<h3 class="mt">Livello ${P.li+1}: da ${mon(P.lv.a,PCY())} a ${mon(P.lv.b,PCY())}</h3>`:''}<div class="mini"><div class="big">${mon(P.b,PCY())}</div></div>
+ ${L.length?`<div class="stairs">${L.map((s,i)=>`<div class="${i<P.li?'past':i===P.li?'cur':''}" style="height:${Math.round(22+78*(L.length>1?i/(L.length-1):1))}%">${i===P.li?'<span class="here">sei qui</span>':''}<b>${kfmt(s.b)}</b><span>L${i+1}</span></div>`).join('')}</div><p class="small muted">${P.lv?`Rischio a trade ${mon(P.riskEur,PCY())} (${n2(P.lv.risk)}%) · al massimo ${esc(P.lv.max)} trade al giorno · ${pc(P.prog)} del livello`:''}</p>`:''}
  <div class="fig s mt"><svg id="ch-pers" role="img" aria-label="Saldo del conto personale nel tempo"></svg></div>${snapForm('pers')}
- <details class="card sub mt" data-open="ladder"${OPEN.ladder?' open':''}><summary>La tua scaletta (decidi tu)</summary><p class="stepnote">Proposta di partenza: cambia soglie, rischio e trade massimi come preferisci.</p><ol class="edl ld">${L.map((s,i)=>`<li><label class="f">Da €<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.a" data-num data-rr value="${esc(s.a)}"></label><label class="f">A €<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.b" data-num data-rr value="${esc(s.b)}"></label><label class="f">Rischio %<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.risk" data-num data-rr value="${esc(s.risk)}"></label><label class="f">Trade/giorno<input inputmode="numeric" data-f="cfg.pers.ladder.${i}.max" data-num data-rr value="${esc(s.max)}"></label><button class="btn sm ghost" data-act="ldel" data-i="${i}" data-confirm aria-label="Elimina livello" style="align-self:end">✕</button></li>`).join('')}</ol><button class="btn sm" data-act="ladd">+ Livello</button><label class="f mt">Regole di salita, discesa e prelievo<textarea rows="4" data-f="cfg.pers.rules">${esc(C().pers.rules||'')}</textarea></label><label class="f mt">Saldo iniziale €<input inputmode="decimal" data-f="cfg.pers.start" data-num data-rr value="${esc(C().pers.start)}"></label></details>
- ${P.sn.length?`<details class="card sub mt" data-open="perslist"${OPEN.perslist?' open':''}><summary>Storico registrazioni</summary>${snapTable(snapsOf('pers').reverse(),'€')}</details>`:''}</div>
+ <details class="card sub mt" data-open="ladder"${OPEN.ladder?' open':''}><summary>La tua scaletta (decidi tu)</summary><p class="stepnote">Proposta di partenza: cambia soglie, rischio e trade massimi come preferisci.</p><ol class="edl ld">${L.map((s,i)=>`<li><label class="f">Da ${PCY()}<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.a" data-num data-rr value="${esc(s.a)}"></label><label class="f">A ${PCY()}<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.b" data-num data-rr value="${esc(s.b)}"></label><label class="f">Rischio %<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.risk" data-num data-rr value="${esc(s.risk)}"></label><label class="f">Trade/giorno<input inputmode="numeric" data-f="cfg.pers.ladder.${i}.max" data-num data-rr value="${esc(s.max)}"></label><button class="btn sm ghost" data-act="ldel" data-i="${i}" data-confirm aria-label="Elimina livello" style="align-self:end">✕</button></li>`).join('')}</ol><button class="btn sm" data-act="ladd">+ Livello</button><label class="f mt">Regole di salita, discesa e prelievo<textarea rows="4" data-f="cfg.pers.rules">${esc(C().pers.rules||'')}</textarea></label><div class="fg mt"><label class="f">Valuta del conto<select data-f="cfg.pers.ccy">${[["€","Euro (€)"],["$","Dollari ($)"]].map(([v,l])=>`<option value="${v}"${PCY()===v?" selected":""}>${l}</option>`).join("")}</select></label><label class="f">Saldo iniziale ${PCY()}<input inputmode="decimal" data-f="cfg.pers.start" data-num data-rr value="${esc(C().pers.start)}"></label></div></details>
+ ${P.sn.length?`<details class="card sub mt" data-open="perslist"${OPEN.perslist?' open':''}><summary>Storico registrazioni</summary>${snapTable(snapsOf('pers').reverse(),PCY())}</details>`:''}</div>
  ${wdCard()}</div></div>
  ${needCard()}${mt5Card()}`}
 function snapTable(a,c){return `<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th class="n">Valore</th><th>Nota</th><th></th></tr></thead><tbody>${a.map(s=>`<tr><td data-l="Data">${fShort(s.d)}</td><td data-l="Tipo">${s.kind==='saldo'?'Saldo':s.kind==='dep'?'Deposito':'Prelievo'}</td><td class="n" data-l="Valore">${s.kind==='saldo'?[s.eq!=null?'eq '+mon(s.eq,c):'',s.alloc!=null?'alloc '+mon(s.alloc,'$'):'',s.edge!=null?'edge '+n2(s.edge,0):'',s.n!=null?esc(s.n)+' trade':''].filter(Boolean).join(' · '):mon(s.amt,c)}</td><td data-l="Nota">${esc(s.note||'')}</td><td><button class="btn sm ghost" data-act="snapdel" data-id="${esc(s._id)}" data-confirm aria-label="Elimina">✕</button></td></tr>`).join('')}</tbody></table></div>`}
@@ -458,20 +508,20 @@ function updNeed(){const b=$('#need-body');if(b)b.innerHTML=needBody()}
 function needCard(){if(!C().goal)return '';return `<div class="card mt"><span class="lbl">Obiettivo ${mon(C().goal,'€')} al mese</span><h3 class="mt">Quanto devi rendere al mese, fase per fase</h3><p class="small muted">Utile sul tuo conto più la tua quota sull’allocation, cambio ${n2(C().axi.fx)}. Senza equity scritta, ogni fase usa il suo minimo (la fase attuale la tua equity).</p><label class="f mt" style="max-width:16em">Prova con un’equity di ($)<input inputmode="decimal" data-ne value="${esc(NEQ)}" placeholder="es. 4000"></label><div class="scroll mt"><table class="stack need"><thead><tr><th>Fase</th><th class="n">Equity</th><th class="n">Allocation</th><th class="n">Quota</th><th class="n">Al mese per l’obiettivo</th><th>Prima data</th></tr></thead><tbody id="need-body">${needBody()}</tbody></table></div></div>`}
 /* ---------- MT5 import ---------- */
 function parseMT5(txt){const lines=String(txt||'').replace(/^﻿/,'').replace(/\r/g,'').split('\n').filter(x=>x.trim());let acc=null,hdr=null;const rows=[];
- for(const ln of lines){const c=ln.split(';').map(x=>x.trim());if(c[0]==='#conto'){acc={login:c[1],ccy:c[2],bal:num(c[3]),eq:num(c[4])};continue}if(!hdr){if(c[0]==='account')hdr=c;continue}const o={};hdr.forEach((h,i)=>{o[h]=c[i]});rows.push(o)}return{acc,rows}}
+ for(const ln of lines){const c=ln.split(';').map(x=>x.trim());if(c[0]==='#conto'){acc={login:c[1],ccy:c[2],bal:num(c[3]),eq:num(c[4]),hint:okAcct(c[6])};continue}if(!hdr){if(c[0]==='account')hdr=c;continue}const o={};hdr.forEach((h,i)=>{o[h]=c[i]});rows.push(o)}return{acc,rows}}
 function mt5Time(s){const m=String(s||'').match(/(\d{4})[.\-](\d{2})[.\-](\d{2})[ T](\d{2}):(\d{2})/);if(!m)return null;const off=+(C().mt5.tz||0);const d=new Date(+m[1],+m[2]-1,+m[3],+m[4]+off,+m[5]);return{d:ymd(d),h:pad(d.getHours())+':'+pad(d.getMinutes())}}
 const sid=s=>String(s||'').replace(/[^\w-]/g,'');
-async function importMT5(txt,manual){if(IMPORTING)return 0;IMPORTING=true;let n=0;
+async function importMT5(txt,manual){if(IMPORTING)return 0;IMPORTING=true;let n=0,old=0;
  try{const{acc,rows}=parseMT5(txt);if(!rows.length&&!acc){toast('File non riconosciuto: usa il CSV dell’EA QuadernoExport');return 0}
- for(const r of rows){const login=sid(r.account||(acc&&acc.login)||'mt5'),id='mt5-'+login+'-'+sid(r.position);if(!r.position||S.trades[id])continue;const op=mt5Time(r.open_time);if(!op)continue;
+ for(const r of rows){const login=sid(r.account||(acc&&acc.login)||'mt5'),id='mt5-'+login+'-'+sid(r.position);if(!r.position||S.trades[id])continue;const op=mt5Time(r.open_time);if(!op)continue;const cl=mt5Time(r.close_time)||op;if(C().mt5.from&&cl.d<C().mt5.from){old++;continue}const hint=acc&&sid(acc.login)===login?acc.hint:'';
   const ccy=r.currency||(acc&&acc.ccy)||'',dir=r.type==='sell'?'sell':'buy',entry=num(r.open_price),close=num(r.close_price);let sl=num(r.sl_open);if(!sl)sl=num(r.sl_close);if(!sl)sl=null;let tp=num(r.tp_open);if(!tp)tp=num(r.tp_close);if(!tp)tp=null;
   const pnl=Math.round(((num(r.profit)||0)+(num(r.commission)||0)+(num(r.swap)||0))*100)/100,sg=dir==='buy'?1:-1,tol=Math.abs(entry||0)*0.00003;
   let Rp=null;if(sl!=null&&entry!=null&&close!=null&&Math.abs(entry-sl)>tol)Rp=Math.round(sg*(close-entry)/Math.abs(entry-sl)*100)/100;
   let es='man';if(tp!=null&&close!=null&&Math.abs(close-tp)<=tol)es='tp';else if(sl!=null&&close!=null&&Math.abs(close-sl)<=tol)es=Math.abs(sl-entry)<=tol?'be':'sl';else if(close!=null&&entry!=null&&Math.abs(close-entry)<=tol)es='be';
-  const t={d:op.d,h:op.h,acct:acctOf(login,ccy),ccy,sym:r.symbol||'',dir,strat:'',motivo:'',ctx:'',chk:{},chkOk:false,entry,sl,tp,close,size:num(r.volume),risk:null,pnl,esito:es,Rp,emo:'',err:[],good:[],note:r.comment||'',stato:'ok',be:false,src:'mt5',login,pos:sid(r.position),ts:Date.now(),todo:true};
+  const t={d:op.d,h:op.h,dc:cl.d,acct:acctOf(login,ccy,hint),ccy,sym:r.symbol||'',dir,strat:'',motivo:'',ctx:'',chk:{},chkOk:false,entry,sl,tp,close,size:num(r.volume),risk:null,pnl,esito:es,Rp,emo:'',err:[],good:[],note:r.comment||'',stato:'ok',be:false,src:'mt5',login,pos:sid(r.position),ts:Date.now(),todo:true};
   t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);n++}
- if(acc&&acc.eq!=null&&acc.login){const a=acctOf(sid(acc.login),acc.ccy),d=today(),k='mt5-'+sid(acc.login)+'-'+d,p=S.snaps[k];if(!p||p.eq!==acc.eq){S.snaps[k]={d,acct:a,kind:'saldo',eq:acc.eq,bal:acc.bal,note:'da MT5',src:'mt5',ts:Date.now()};save('snaps/'+k,()=>S.snaps[k])}}
- SYNC.last=Date.now();SYNC.msg=n?n+(n===1?' trade importato':' trade importati')+' da MT5':'MT5 letto: nessun trade nuovo';if(manual||n)toast(SYNC.msg)}
+ if(acc&&acc.eq!=null&&acc.login){const a=acctOf(sid(acc.login),acc.ccy,acc.hint),d=today(),k='mt5-'+sid(acc.login)+'-'+d,p=S.snaps[k];if(!p||p.eq!==acc.eq){S.snaps[k]={d,acct:a,kind:'saldo',eq:acc.eq,bal:acc.bal,note:'da MT5',src:'mt5',login:sid(acc.login),ts:Date.now()};save('snaps/'+k,()=>S.snaps[k])}}
+ SYNC.last=Date.now();SYNC.msg=(n?n+(n===1?' trade importato':' trade importati')+' da MT5':'MT5 letto: nessun trade nuovo')+(old?' · '+old+' chiusi prima del '+fShort(C().mt5.from)+' ignorati':'');if(manual||n)toast(SYNC.msg)}
  finally{IMPORTING=false;soft()}return n}
 function readFile(el){const f=el.files&&el.files[0],k=el.dataset.file;if(!f)return;f.text().then(t=>{if(k==='seed'){try{JSON.parse(t)}catch(e){msg('su-msg','File non valido');return}SETUP.seed=t;SETUP.step='device';render();return}return k==='backup'?importBackup(t):importMT5(t,true)}).catch(()=>toast('File non leggibile'));el.value=''}
 /* ---------- view: Diario ---------- */
@@ -509,7 +559,7 @@ function chapView(){const ch=Object.entries(S.book).filter(([,b])=>!b.del).sort(
 /* ---------- view: Note, collegamento, cestino, backup ---------- */
 function vNote(){const bin=[...Object.entries(S.trades).filter(([,x])=>x.del).map(([id,x])=>({c:'trades',id,l:'Trade '+(x.sym||'')+' del '+(x.d?fShort(x.d):'?'),at:x.delAt})),...Object.entries(S.snaps).filter(([,x])=>x.del).map(([id,x])=>({c:'snaps',id,l:(x.kind==='saldo'?'Saldo':x.kind==='dep'?'Deposito':'Prelievo')+' '+(x.acct==='pers'?'personale':'Axi')+' del '+(x.d?fShort(x.d):'?'),at:x.delAt})),...Object.entries(S.book).filter(([,x])=>x.del).map(([id,x])=>({c:'book',id,l:'Capitolo “'+(x.title||'Senza titolo')+'”',at:x.delAt}))].sort((a,b)=>(b.at||0)-(a.at||0));
  const nt=(S.note&&S.note.text)||'';
- return `<div class="grid2e">${secCard()}<div class="stackv"><div class="card"><span class="lbl">Storico e backup</span><h3 class="mt">Niente si perde</h3><p class="small muted">Ogni modifica è un salvataggio cifrato e datato nel repository. Il backup e l’Excel invece sono in chiaro: conservali in un posto sicuro.</p><div class="row mt"><button class="btn go" data-act="xlsx">Scarica Excel</button><button class="btn" data-act="exp">Backup completo (JSON)</button><button class="btn ghost" data-act="csv">Trade in CSV</button></div><label class="btn ghost filebtn mt">Importa un backup<input type="file" accept=".json,application/json" data-file="backup"></label></div>
+ return `<div class="grid2e">${secCard()}<div class="stackv">${tokCard()}<div class="card"><span class="lbl">Storico e backup</span><h3 class="mt">Niente si perde</h3><p class="small muted">Ogni modifica è un salvataggio cifrato e datato nel repository. Il backup e l’Excel invece sono in chiaro: conservali in un posto sicuro.</p><div class="row mt"><button class="btn go" data-act="xlsx">Scarica Excel</button><button class="btn" data-act="exp">Backup completo (JSON)</button><button class="btn ghost" data-act="csv">Trade in CSV</button></div><label class="btn ghost filebtn mt">Importa un backup<input type="file" accept=".json,application/json" data-file="backup"></label></div>
  <div class="card"><span class="lbl">Cestino</span><h3 class="mt">${bin.length?bin.length+(bin.length===1?' voce eliminata':' voci eliminate'):'Vuoto'}</h3>${bin.length?bin.slice(0,40).map(x=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span class="small">${esc(x.l)}</span><button class="btn sm" data-act="restore" data-c="${esc(x.c)}" data-id="${esc(x.id)}">Ripristina</button></div>`).join(''):'<p class="small muted">Quello che elimini finisce qui e resta salvato nella cassaforte.</p>'}</div></div></div>
  <section class="note">${NOTE_EDIT?`<div class="row" style="justify-content:space-between"><h2 class="sec">Modifica le note</h2><button class="btn go" data-act="noteedit">Fine</button></div><p class="small muted">Titoli con #, elenchi con -, tabelle con |, grassetto con **testo**.</p><textarea class="noteta" data-f="note.text" rows="24" aria-label="Note">${esc(nt)}</textarea>`:`<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="noteedit">Modifica le note</button></div>${nt?QB.md(nt):'<h2 class="sec">Note e consigli</h2><p class="lead">Nessuna nota ancora: premi “Modifica le note” per scriverle.</p>'}`}</section>`}
 function secCard(){const c=GH||{},hist=c.owner?`https://github.com/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/commits/${encodeURIComponent(c.branch||'main')}`:'';
@@ -524,9 +574,9 @@ function secCard(){const c=GH||{},hist=c.owner?`https://github.com/${encodeURICo
  <p class="mt"><button class="btn sm ghost" data-act="sec-wipe" data-confirm>Cancella i dati da questo dispositivo</button></p>
  <p class="small muted mt">Quaderno di bordo · versione ${VERSIONE}</p>
  <p class="stepnote">Il codice di recupero lo conservi solo tu: senza, se perdi tutti i dispositivi, i dati non si possono più aprire.</p></div>`}
-function tradeRows(){const h=['data','ora','conto','strumento','direzione','origine','motivo fuori checklist','contesto','stato','entry','sl','tp','chiusura','lotti','rischio','esito','pnl','R','rr','checklist','emozione','errori','pregi','fonte','note'];return [h].concat(tlist().reverse().map(t=>[t.d,t.h,t.acct==='pers'?'Personale €':'Axi $',t.sym,t.dir,originLabel(t),t.motivo,t.ctx,t.stato==='skip'?'scartato':'eseguito',t.entry,t.sl,t.tp,t.close,t.size,t.risk,t.esito,t.pnl,t.R,t.rr,t.chkOk?'si':'no',t.emo,(t.err||[]).join(', '),(t.good||[]).join(', '),t.src||'manuale',t.note]))}
+function tradeRows(){const h=['data','ora','conto','strumento','direzione','origine','motivo fuori checklist','contesto','stato','entry','sl','tp','chiusura','lotti','rischio','esito','pnl','R','rr','checklist','emozione','errori','pregi','fonte','note'];return [h].concat(tlist().reverse().map(t=>[t.d,t.h,t.acct==='pers'?'Personale '+PCY():'Axi $',t.sym,t.dir,originLabel(t),t.motivo,t.ctx,t.stato==='skip'?'scartato':'eseguito',t.entry,t.sl,t.tp,t.close,t.size,t.risk,t.esito,t.pnl,t.R,t.rr,t.chkOk?'si':'no',t.emo,(t.err||[]).join(', '),(t.good||[]).join(', '),t.src||'manuale',t.note]))}
 function dayRows(){const h=['data','giorno','schema','routine %','attività fatte','sonno','energia','umore','pregi','errori','pregio','errore','gestione','grazie','pagina','lettura e lingua','nota'];return [h].concat(Object.keys(S.days).sort().map(d=>{const D=S.days[d],q=D.q||{},it=itemsOf(d);return [d,GG[parse(d).getDay()],(C().routines[tplOf(d)]||{}).name,Math.round(rp(d)*100),it.filter(i=>D.r&&D.r[i.id]).map(i=>i.x).join(' | '),D.sleep,D.energy,D.mood,(D.good||[]).join(', '),(D.err||[]).join(', '),q.bene,q.err,q.gest,q.grazie,D.page,D.lingua,D.note]}))}
-function contiRows(){const h=['data','conto','tipo','equity','allocation','edge score','trade portale','importo','nota'];return [h].concat(Object.values(S.snaps).filter(s=>!s.del).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(s=>[s.d,s.acct==='pers'?'Personale €':'Axi $',s.kind==='saldo'?'saldo':s.kind==='dep'?'deposito':'prelievo',s.eq,s.alloc,s.edge,s.n,s.amt,s.note]))}
+function contiRows(){const h=['data','conto','tipo','equity','allocation','edge score','trade portale','importo','nota'];return [h].concat(Object.values(S.snaps).filter(s=>!s.del).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(s=>[s.d,s.acct==='pers'?'Personale '+PCY():'Axi $',s.kind==='saldo'?'saldo':s.kind==='dep'?'deposito':'prelievo',s.eq,s.alloc,s.edge,s.n,s.amt,s.note]))}
 const toCSV=QB.csv;
 function download(name,data,mime){try{const u=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000)}catch(e){toast('Download non riuscito')}}
 function exportXLSX(){try{const clean=r=>r.map(row=>row.map(v=>v==null?'':v));
@@ -549,16 +599,29 @@ function coachCard(){const list=Object.entries(S.coach).filter(([,x])=>!x.del).s
  ${o.esperimento?`<h4>Esperimento per 7 giorni</h4><p class="exp">${esc(o.esperimento)}</p><button class="btn sm" data-act="corule" data-id="${esc(sel)}">Usala come regola della settimana</button>`:''}
  ${o.domanda?`<h4>Domanda per il diario</h4><p>${esc(o.domanda)}</p><button class="btn sm" data-act="coask" data-id="${esc(sel)}">Scrivila nel diario di oggi</button>`:''}
  ${list.length>1?`<details class="mt"><summary class="small">Analisi precedenti (${list.length-1})</summary><div class="row mt">${list.slice(0,12).map(([id,x])=>`<button class="chip" data-act="cosel" data-id="${esc(id)}" aria-pressed="${id===sel}">${fShort(x.d)}</button>`).join('')}</div></details>`:''}`:''}</div>`}
-function mt5Card(){const logins=[...new Set(liveT().filter(t=>t.src==='mt5'&&t.login).map(t=>t.login))];
- return `<div class="card mt5 mt"><span class="lbl">MetaTrader 5</span><h3 class="mt">Collegato con un EA tuo, senza referral</h3><ol><li>In MT5: Strumenti → Opzioni → Expert Advisors → spunta “Consenti WebRequest per gli URL elencati” e aggiungi <span class="mono">https://api.github.com</span>.</li><li>Copia <b>QuadernoExport.mq5</b> in File → Apri cartella dati → MQL5 → Experts, poi Aggiorna nel Navigatore.</li><li>Trascinalo su un grafico qualsiasi e scrivi proprietario (il tuo account GitHub), repository dati e il token dedicato a MT5. Non apre trade: quando ne chiudi uno, e ogni ora per l’equity, invia gli ultimi 30 giorni al repository dati e il quaderno li importa e li cifra da solo.</li></ol>
+// conti MT5 visti finora (da trade e saldi importati) con il conto del quaderno a cui sono abbinati
+const snapLogin=(id,s)=>s.login||((id.match(/^mt5-(\w+)-\d{4}-\d{2}-\d{2}$/)||[])[1])||'';
+function mt5Logins(){const m=new Map();const put=(l,a,ts)=>{if(!l||!QB.safeKey(l))return;const p=m.get(l);if(!p||(ts||0)>=p.ts)m.set(l,{a,ts:ts||0})};
+ liveT().forEach(t=>{if(t.src==='mt5')put(t.login,t.acct,t.ts)});Object.entries(S.snaps).forEach(([id,s])=>{if(s.src==='mt5'&&!s.del)put(snapLogin(id,s),s.acct,s.ts)});Object.keys(C().mt5.map||{}).forEach(l=>{if(!m.has(l))put(l,'',0)});
+ return [...m].sort().map(([l,x])=>({l,a:okAcct((C().mt5.map||{})[l])||okAcct(x.a)||'axi'}))}
+function mt5Card(){const L=mt5Logins(),from=C().mt5.from||'';
+ return `<div class="card mt5 mt"><span class="lbl">MetaTrader 5</span><h3 class="mt">Un EA per ogni terminale, senza referral</h3><ol><li>In ogni MT5: Strumenti → Opzioni → Expert Advisors → spunta “Consenti WebRequest per gli URL elencati” e aggiungi <span class="mono">https://api.github.com</span>.</li><li>Copia <b>QuadernoExport.mq5</b> in File → Apri cartella dati → MQL5 → Experts di ogni terminale, compilalo (F7) e trascinalo su un grafico.</li><li>Negli Input: proprietario (il tuo account GitHub), repository dati, token MT5, <b>ContoQuaderno</b> (<span class="mono">axi</span> sul terminale Axi, <span class="mono">pers</span> su quello del conto personale) e <b>DaData</b> (il giorno da cui contare). Non apre trade: quando ne chiudi uno, e ogni ora per l’equity, invia lo storico al repository dati e il quaderno lo importa e lo cifra da solo.</li></ol>
+ <div class="fg mt"><label class="f">Conta i trade MT5 chiusi dal<input type="date" data-f="cfg.mt5.from" value="${esc(from)}"></label></div><p class="stepnote">${from?`I trade chiusi prima del ${esc(fLong(from))} non vengono importati: analisi e metriche partono da lì.`:'Vuoto: si importano tutti i trade che l’EA invia (al massimo 90 giorni).'}</p>
+ ${from?`<p><button class="btn sm ghost" data-act="mt5purge" data-confirm>Sposta nel Cestino trade e saldi MT5 precedenti al ${esc(fShort(from))}</button></p>`:''}
  <div class="row mt"><label class="btn filebtn">Importa un file CSV a mano<input type="file" accept=".csv,text/csv,text/plain" data-file="mt5"></label>${connected()?'<button class="btn" data-act="resync">Controlla adesso</button>':''}</div>
  <p class="small muted mt">${esc(SYNC.msg||'Nessuna importazione ancora.')}${SYNC.last?' · ultima alle '+new Date(SYNC.last).toTimeString().slice(0,5):''}</p>
- ${logins.length?`<div class="fg mt">${logins.map(l=>`<label class="f">Conto MT5 n° ${esc(l)}<select data-f="cfg.mt5.map.${esc(l)}">${['axi','pers'].map(a=>`<option value="${a}"${acctOf(l)===a?' selected':''}>${a==='axi'?'Axi Select ($)':'Personale (€)'}</option>`).join('')}</select></label>`).join('')}</div>`:''}</div>`}
+ ${L.length?`<p class="plab" style="margin-top:14px">Abbinamento dei conti</p><div class="fg">${L.map(x=>`<label class="f">Conto MT5 n° ${esc(x.l)}<select data-f="cfg.mt5.map.${esc(x.l)}">${['axi','pers'].map(a=>`<option value="${a}"${x.a===a?' selected':''}>${a==='axi'?'Axi Select ($)':'Personale ('+PCY()+')'}</option>`).join('')}</select></label>`).join('')}</div>`:''}</div>`}
 
 /* ---------- actions ---------- */
 function go(v){if(location.hash==='#'+v)onHash();else location.hash='#'+v}
 const scrollTop=()=>window.scrollTo({top:0,behavior:'smooth'});
-function remap(login,acct){for(const [id,t] of Object.entries(S.trades)){if(t.src==='mt5'&&t.login===login&&t.acct!==acct){t.acct=acct;save('trades/'+id,()=>S.trades[id])}}}
+function remap(login,acct){if(!okAcct(acct))return;for(const [id,t] of Object.entries(S.trades)){if(t.src==='mt5'&&t.login===login&&t.acct!==acct){t.acct=acct;save('trades/'+id,()=>S.trades[id])}}
+ for(const [id,s] of Object.entries(S.snaps)){if(s.src==='mt5'&&snapLogin(id,s)===login&&s.acct!==acct){s.acct=acct;save('snaps/'+id,()=>S.snaps[id])}}}
+// sposta nel Cestino (si possono ripristinare) trade e saldi MT5 precedenti alla data scelta
+function mt5Purge(){const from=C().mt5.from;if(!from)return;let n=0;
+ for(const [id,t] of Object.entries(S.trades))if(t.src==='mt5'&&!t.del&&(t.dc||t.d)<from){remove('trades/'+id);n++}
+ for(const [id,s] of Object.entries(S.snaps))if(s.src==='mt5'&&!s.del&&s.d<from){remove('snaps/'+id);n++}
+ toast(n?n+(n===1?' voce spostata':' voci spostate')+' nel Cestino (Note → Cestino per ripristinarle)':'Niente da spostare: nessun dato MT5 precedente');render()}
 const opsOf=c=>clone((S.days[CUR]&&S.days[CUR].ops&&S.days[CUR].ops[c])||{});
 const ACT={
  dprev:()=>{CUR=addD(CUR,-1);render()},dnext:()=>{CUR=addD(CUR,1);render()},dtoday:()=>{CUR=today();render()},
@@ -582,10 +645,15 @@ const ACT={
  cdelck:b=>{S.cfg.checklists.splice(+b.dataset.ci,1);saveCfg();render()},
  tnew:()=>{TF=newTF();FORM=true;render();scrollTop()},
  tedit:b=>{const t=S.trades[b.dataset.id];if(!t)return;TF=Object.assign(newTF(),clone(t),{id:b.dataset.id});['entry','sl','tp','size','risk','pnl'].forEach(k=>{TF[k]=TF[k]==null?'':String(TF[k]).replace('.',',')});FORM=true;if(VIEW!=='registro')go('registro');else{render();scrollTop()}},
- tfset:b=>{TF[b.dataset.k]=b.dataset.v;render()},
- tfchip:b=>{const a=TF[b.dataset.k]||(TF[b.dataset.k]=[]),t=b.dataset.t,i=a.indexOf(t);if(i>=0)a.splice(i,1);else a.push(t);b.setAttribute('aria-pressed',String(i<0))},
+ tfset:b=>{TF[b.dataset.k]=b.dataset.v;cacheStore();render()},
+ tfchip:b=>{const a=TF[b.dataset.k]||(TF[b.dataset.k]=[]),t=b.dataset.t,i=a.indexOf(t);if(i>=0)a.splice(i,1);else a.push(t);b.setAttribute('aria-pressed',String(i<0));cacheStore()},
  tfsave:()=>tfSave(),
- tfcancel:()=>{FORM=false;TF=null;render()},
+ tfcancel:()=>{FORM=false;TF=null;cacheStore();render()},
+ jfclear:()=>{jfClear();render()},
+ dmv:b=>{const a=dashList(),i=a.indexOf(b.dataset.k),j=i+(+b.dataset.d);if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];S.cfg.dash=a;OPEN.dash=true;saveCfg();render()},
+ doff:b=>{S.cfg.dash=dashList().filter(k=>k!==b.dataset.k);OPEN.dash=true;saveCfg();render()},
+ don:b=>{const a=dashList();if(DASHN[b.dataset.k]&&!a.includes(b.dataset.k))a.push(b.dataset.k);S.cfg.dash=a;OPEN.dash=true;saveCfg();render()},
+ mt5purge:()=>mt5Purge(),
  tfdel:()=>{if(TF&&TF.id)remove('trades/'+TF.id);FORM=false;TF=null;toast('Trade spostato nel Cestino');render()},
  jf:b=>{const k=b.dataset.k,v=b.dataset.v;JF[k]=(k!=='acct'&&JF[k]===v)?'all':v;render()},
  jmonth:b=>{JF.month=mAdd(JF.month,+b.dataset.v);render()},
@@ -642,7 +710,7 @@ function apply(f,v,delay){const i=f.indexOf('.'),root=f.slice(0,i),p=f.slice(i+1
 function onField(el,type){const tag=el.tagName,kind=el.type,typed=tag==='TEXTAREA'||(tag==='INPUT'&&!['checkbox','radio','date','time','file'].includes(kind));
  if(type==='input'&&!typed)return;if(type==='change'&&typed){if(el.hasAttribute('data-rr'))soft();return}
  let v=kind==='checkbox'?el.checked:el.value;if(el.hasAttribute('data-num'))v=num(v);apply(el.dataset.f,v,typed?800:0);if(!typed)render()}
-function onTF(el,type){if(!TF)return;const k=el.dataset.tf;TF[k]=el.type==='checkbox'?el.checked:el.value;if(type==='change'&&el.hasAttribute('data-rr')){render();return}updCalc()}
+function onTF(el,type){if(!TF)return;const k=el.dataset.tf;TF[k]=el.type==='checkbox'?el.checked:el.value;cacheStore();if(type==='change'&&el.hasAttribute('data-rr')){render();return}updCalc()}
 
 /* ---------- charts ---------- */
 function nice(a,b,n){const sp=b-a;if(!(sp>0))return[a];const raw=sp/n,mg=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(k=>k*mg).find(k=>sp/k<=n)||mg*10,out=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)out.push(Math.abs(v)<st*1e-9?0:+v.toPrecision(12));return out}
@@ -665,7 +733,7 @@ function lineChart(id,pts,o){const svg=document.getElementById(id);if(!svg)retur
 
 /* ---------- render loop ---------- */
 const VIEWS={oggi:vOggi,routine:vRoutine,opera:vOpera,registro:vRegistro,analisi:vAnalisi,conti:vConti,diario:vDiario,note:vNote};
-function draw(){RQ=0;ROS.forEach(r=>r.disconnect());ROS=[];AFTER=[];let html;try{html=LOCKED?gate():VIEWS[VIEW]()}catch(e){console.error(e);html=`<div class="empty">Questa sezione non si è aperta: ${esc(e.message)}</div>`}
+function draw(){RQ=0;ROS.forEach(r=>r.disconnect());ROS=[];AFTER=[];let html;try{html=LOCKED?gate():tokBanner()+VIEWS[VIEW]()}catch(e){console.error(e);html=`<div class="empty">Questa sezione non si è aperta: ${esc(e.message)}</div>`}
  $('#view').innerHTML=html;AFTER.forEach(f=>{try{f()}catch(e){console.error(e)}});
  const dl=$('#syms');if(dl){const s=[...new Set(['XAUUSD','EURUSD','GBPUSD','USDJPY','NAS100','US30','GER40','BTCUSD'].concat(liveT().map(t=>t.sym).filter(Boolean)))];dl.innerHTML=s.map(x=>`<option value="${esc(x)}"></option>`).join('')}}
 function render(){if(RQ)return;RQ=requestAnimationFrame(draw)}
