@@ -7,7 +7,7 @@ Le versioni seguono il formato `maggiore.minore.correzione`. La versione in uso 
 - **Registro**: un trade salvato si vede sempre. Il nuovo trade propone il conto del filtro attivo; se un filtro nascondesse il trade appena salvato, i filtri si tolgono e il trade viene evidenziato. Un avviso mostra i filtri attivi con **Mostra tutto**.
 - **Registro**: la bozza del trade che stai scrivendo resta (cifrata) anche se l'app si blocca; dopo lo sblocco la ritrovi. Il salvataggio scrive subito la copia locale e sincronizza prima.
 - **Pagina Oggi su misura**: scegli quali schede vedere e in che ordine (*Personalizza questa pagina*). Nuove schede: risultati di oggi e della settimana, ultimi trade, scadenze dei token.
-- **Scadenze dei token**: annoti la scadenza dei token PC, telefono e MT5; da 7 giorni prima un avviso compare in cima a ogni pagina.
+- **Scadenze dei token**: annoti la scadenza dei token PC, telefono e MT5; da 7 giorni prima un avviso compare in cima a ogni pagina. Finché non c'è nessuna data, la pagina Oggi invita a inserirle.
 - **Conto personale in dollari o euro**: valuta scelta in Conti → La tua scaletta (per esempio dollari per un conto Equiti).
 - **MetaTrader 5 con due conti**: nuovo EA 2.20 con `ContoQuaderno` (`axi` o `pers`) e `DaData` (invia solo i trade chiusi da quella data). Nell'app: data da cui contare i trade MT5, pulsante per spostare nel Cestino trade e saldi MT5 precedenti, abbinamento dei conti che sposta anche i saldi.
 
