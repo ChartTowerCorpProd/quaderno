@@ -15,7 +15,7 @@
 //|  l'app lo importa e da li' in poi lo conserva cifrato.           |
 //+------------------------------------------------------------------+
 #property copyright   "Quaderno di bordo"
-#property version     "2.11"
+#property version     "2.20"
 #property description "Invia lo storico chiuso e l'equity al repository GitHub privato dei dati."
 #property description "Non fa trading: puoi lasciarlo su un grafico qualsiasi."
 
@@ -27,6 +27,8 @@ input int    GiorniStorico   = 30;                 // Giorni di storico da invia
 input int    OgniSecondi     = 60;                 // Ogni quanti secondi controllare
 input int    MinutiEquity    = 60;                 // Ogni quanti minuti aggiornare l'equity anche senza nuovi trade
 input bool   CopiaLocale     = false;              // Copia IN CHIARO anche in Common\Files (sconsigliato: lascia false)
+input string ContoQuaderno   = "";                 // Conto del quaderno: "axi" sul terminale Axi, "pers" su quello del conto personale
+input datetime DaData        = 0;                  // Invia solo i trade chiusi da questa data in poi (0 = nessun limite)
 
 string   g_firma   = "";   // elenco dei trade gia' inviati
 datetime g_ultimo  = 0;    // ultimo invio riuscito
@@ -39,6 +41,10 @@ int OnInit()
    EventSetTimer(MathMax(10,OgniSecondi));
    if(GitHubProprietario=="" || GitHubToken=="")
       Print("QuadernoExport: inserisci proprietario GitHub e token nelle impostazioni dell'EA.");
+   if(ContoQuaderno!="axi" && ContoQuaderno!="pers")
+      Print("QuadernoExport: ContoQuaderno vuoto o non valido: scrivi axi oppure pers (altrimenti decide l'abbinamento nell'app).");
+   Print("QuadernoExport: conto ",AccountInfoInteger(ACCOUNT_LOGIN)," -> ",(ContoQuaderno==""?"(da abbinare nell'app)":ContoQuaderno),
+         ", trade chiusi dal ",(DaData>0?TimeToString(DaData,TIME_DATE):"(ultimi "+IntegerToString(GiorniStorico)+" giorni)"));
    Esporta();
    return(INIT_SUCCEEDED);
   }
@@ -84,12 +90,15 @@ string Costruisci(string &firma)
    firma="";
    datetime fine   = TimeCurrent()+86400;
    datetime inizio = TimeCurrent()-(datetime)((long)MathMax(1,MathMin(90,GiorniStorico))*86400);
+   if(DaData>inizio)
+      inizio=DaData;   // niente storico precedente alla data scelta (meno dati in chiaro nel repository)
    string login =IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN));
    string valuta=AccountInfoString(ACCOUNT_CURRENCY);
+   string conto =(ContoQuaderno=="axi" || ContoQuaderno=="pers") ? ContoQuaderno : "";
    string testa="#conto;"+login+";"+valuta+";"+
                 Num(AccountInfoDouble(ACCOUNT_BALANCE),2)+";"+
                 Num(AccountInfoDouble(ACCOUNT_EQUITY),2)+";"+
-                TimeToString(TimeCurrent(),TIME_DATE|TIME_SECONDS)+"\r\n"+
+                TimeToString(TimeCurrent(),TIME_DATE|TIME_SECONDS)+";"+conto+"\r\n"+
                 "account;currency;position;symbol;type;volume;open_time;open_price;close_time;close_price;sl_open;tp_open;sl_close;tp_close;profit;commission;swap;comment\r\n";
    if(!HistorySelect(inizio,fine))
       return testa;
