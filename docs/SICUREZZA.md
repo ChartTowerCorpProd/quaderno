@@ -17,7 +17,7 @@ Obiettivo: i dati del quaderno (strategie, numeri dei conti, trade, diario) sono
 | Programma | `quaderno` (pubblico) e `charttowercorpprod.github.io/quaderno` | Nessun dato dentro. Modifiche solo via PR + controlli. Pubblicazione manuale dal ramo `main`. |
 | Dati | `quaderno-dati` (privato): `dati/*.enc` | AES-256-GCM con la chiave dati. Ogni file è legato al proprio percorso. |
 | Chiave dati avvolta | `quaderno-dati/chiave.json` | Si apre solo con il codice di recupero (PBKDF2, 600.000 iterazioni). |
-| Storico MT5 | `quaderno-dati/mt5/<conto>.csv` | **In chiaro** nel repository privato: solo gli ultimi 30 giorni. Vedi *Limiti noti*. |
+| Storico MT5 | `quaderno-dati/mt5/<conto>.csv` | **In chiaro** nel repository privato: al massimo gli ultimi 30 giorni, e solo dalla data `DaData` scelta nell'EA. Vedi *Limiti noti*. |
 | Copia locale | memoria del browser su ogni dispositivo | Cifrata con la chiave dati. La chiave dati è avvolta da impronta (passkey PRF) e/o PIN. |
 | Token GitHub | dentro la copia locale cifrata. Per MT5: nelle impostazioni dell'EA | Un token per dispositivo, solo `Contents` sul solo `quaderno-dati`, scadenza 90 giorni. |
 | Codice di recupero | carta + gestore password | 125 bit casuali. Non è mai salvato in chiaro da nessuna parte. |
@@ -85,7 +85,7 @@ Tutto usa **WebCrypto**, la crittografia integrata nel browser. Non c'è crittog
 
 **1. Il CSV di MT5 è in chiaro nel repository privato**
 - Perché: l'EA non ha la chiave dati, ed è meglio così, perché il PC con MT5 non deve poter aprire la cassaforte.
-- Mitigazione: contiene solo gli ultimi 30 giorni di trade chiusi e l'equity. Il repository è privato. Il token MT5 è separato e revocabile.
+- Mitigazione: contiene solo i trade chiusi negli ultimi 30 giorni (e non prima di `DaData`), saldo, equity e l'etichetta del conto (`axi` o `pers`). Il repository è privato. Il token MT5 è separato e revocabile.
 - L'EA può anche salvare una copia in chiaro sul PC (`CopiaLocale`, spenta per impostazione predefinita): lasciala spenta.
 - Se vuoi zero dati in chiaro, puoi non usare l'EA e importare il CSV a mano dall'app.
 

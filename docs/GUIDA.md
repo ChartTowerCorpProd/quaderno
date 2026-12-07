@@ -113,6 +113,8 @@ Un token per dispositivo, così se perdi il telefono revochi solo quello.
 
 Ogni token va copiato direttamente nel campo dell'app o dell'EA, mai in un file o in chat.
 
+Annota la data di scadenza di ogni token nell'app: **Note → Scadenze dei token** (oppure la stessa scheda nella pagina **Oggi**). Il browser non può leggerla da GitHub, quindi la scrivi tu; da 7 giorni prima della scadenza l'app mostra un avviso in cima a ogni pagina.
+
 ## 8. Primo avvio sul PC
 
 Usa Chrome o Edge aggiornati.
@@ -143,31 +145,56 @@ Poi, nell'app:
 
 Se il telefono non supporta lo sblocco con impronta per la cifratura, l'app te lo dice: in quel caso usa il PIN.
 
-## 10. MetaTrader 5
+**Il PIN è di ogni dispositivo.** Il PIN creato sul PC resta sul PC: sul telefono lo imposti di nuovo al passo 3. Puoi usare lo stesso PIN o uno diverso: la sicurezza è la stessa, perché tutti i dispositivi aprono la stessa chiave dati. Conta che sia lungo (una frase di 3-4 parole). Il codice di recupero invece è uno solo e serve per collegare ogni nuovo dispositivo.
 
-1. In MT5: **Strumenti → Opzioni → Expert Advisors** → spunta *Consenti WebRequest per gli URL elencati* → aggiungi `https://api.github.com`.
-2. **File → Apri cartella dati → MQL5 → Experts**: copia `ea/QuadernoExport.mq5`.
-3. Aprilo in MetaEditor e premi **Compila** (F7).
-4. In MT5, nel Navigatore → **Aggiorna** → trascina **QuadernoExport** su un grafico qualsiasi.
+## 10. MetaTrader 5 (due conti, due terminali)
+
+Il quaderno ha due conti: **Axi Select** (in dollari, con fasi e requisiti) e **Personale** (con la sua scaletta; la valuta si sceglie in **Conti → La tua scaletta → Valuta del conto**, per esempio dollari per un conto Equiti). Ogni terminale MT5 ha il suo EA; tutti e due usano lo stesso token `quaderno-mt5`, perché stanno sullo stesso PC.
+
+**Prima, nell'app** (una volta sola):
+1. **Conti → MetaTrader 5 → Conta i trade MT5 chiusi dal**: scegli il giorno da cui contare (per esempio oggi). I trade chiusi prima non vengono importati, e analisi e metriche partono da lì.
+2. Se hai già importato trade o saldi MT5 precedenti, premi **Sposta nel Cestino trade e saldi MT5 precedenti al …** (due tocchi). Restano ripristinabili da **Note → Cestino**.
+3. Se il conto personale non è in euro: **Conti → La tua scaletta → Valuta del conto**.
+
+**Poi, in ognuno dei due terminali** (Axi ed Equiti):
+1. **Strumenti → Opzioni → Expert Advisors** → spunta *Consenti WebRequest per gli URL elencati* → aggiungi `https://api.github.com` → **OK**.
+2. **File → Apri cartella dati → MQL5 → Experts**: copia `ea/QuadernoExport.mq5` (dalla cartella del progetto).
+3. Aprilo in MetaEditor (doppio clic) e premi **Compila** (F7): in basso deve comparire *0 errors*.
+4. In MT5, nel **Navigatore** → clic destro su *Expert Advisors* → **Aggiorna** → trascina **QuadernoExport** su un grafico qualsiasi (uno solo per terminale).
 5. Nella scheda *Input*:
-   - `GitHubProprietario` = `ChartTowerCorpProd`
-   - `GitHubRepo` = `quaderno-dati`
-   - `GitHubToken` = il token `quaderno-mt5`
-   - `GiorniStorico` = `30`
-   - `CopiaLocale` = `false` (predefinito): lascialo così, altrimenti l'EA salva anche una copia in chiaro sul PC
+
+| Input | Terminale Axi | Terminale Equiti |
+|---|---|---|
+| `GitHubProprietario` | `ChartTowerCorpProd` | `ChartTowerCorpProd` |
+| `GitHubRepo` | `quaderno-dati` | `quaderno-dati` |
+| `GitHubToken` | token `quaderno-mt5` | lo stesso token `quaderno-mt5` |
+| `ContoQuaderno` | `axi` | `pers` |
+| `DaData` | il giorno scelto nell'app (es. oggi, ore 00:00) | lo stesso giorno |
+| `GiorniStorico` | `30` | `30` |
+| `CopiaLocale` | `false` | `false` |
+
+6. **OK**. Nella scheda **Esperti** (in basso, *Casella strumenti*) compare una riga *QuadernoExport: conto … -> axi* (o *pers*). Se compare un avviso su WebRequest, ripeti il passo 1.
 
 L'EA non apre, non modifica e non chiude trade.
 
 Funziona così:
-- Quando chiudi un trade, e ogni ora per l'equity, l'EA invia gli ultimi 30 giorni.
-- L'app li importa, li cifra e li mette in **Registro → Da contestualizzare**.
+- Quando chiudi un trade, e ogni ora per l'equity, l'EA invia i trade chiusi dalla data `DaData` (al massimo gli ultimi `GiorniStorico` giorni) in `quaderno-dati/mt5/<numero conto>.csv`.
+- L'app li importa al primo collegamento, li cifra e li mette in **Registro → Da contestualizzare**, sul conto indicato da `ContoQuaderno`; il saldo e l'equity del giorno vanno nel conto giusto.
 - Funziona solo con MT5 aperto (PC acceso).
-
-Per collegare il numero di conto MT5 al conto giusto: **Conti → MetaTrader 5** (Axi in dollari o Personale in euro).
+- Puoi sempre correggere l'abbinamento in **Conti → MetaTrader 5 → Abbinamento dei conti**: cambia anche i trade e i saldi già importati.
 
 ---
 
 ## Uso quotidiano
+
+**Pagina Oggi, su misura**
+- In fondo a **Oggi** → **Personalizza questa pagina**: scegli quali schede vedere (semaforo, regola, come parti, trade da contestualizzare, risultati di oggi e della settimana, ultimi trade, Axi, personale, prelievi, scadenze dei token) e in che ordine, e se tenere la routine a sinistra.
+- La scelta vale su tutti i tuoi dispositivi. Le sezioni complete restano nelle loro pagine.
+
+**Registro e filtri**
+- I pulsanti di filtro (conto, setup, lato, risultato) restano attivi finché non li togli: quando lo sono, in cima alla pagina compare *Filtri attivi* con **Mostra tutto**.
+- Il nuovo trade propone il conto del filtro attivo. Se un filtro nascondesse il trade appena salvato, l'app toglie i filtri e lo evidenzia.
+- Se l'app si blocca mentre stai scrivendo un trade, la bozza resta (cifrata): dopo lo sblocco la ritrovi in **Registro**.
 
 **Stato in alto**
 - *Sincronizzato alle …*: tutto è sul repository.
@@ -207,7 +234,12 @@ La copia contiene solo file cifrati e lo storico di tutte le versioni.
 
 ### Quando scade un token
 
-In alto compare *Token non valido o scaduto*. Crea un nuovo token con le stesse impostazioni del punto 7 e inseriscilo in **Note → Cassaforte e collegamento → Aggiorna token**. Per MT5 cambialo negli Input dell'EA. Infine elimina il token scaduto da GitHub.
+Da 7 giorni prima della data che hai annotato in **Scadenze dei token** compare un avviso in cima a ogni pagina; a token scaduto, in alto compare *Token non valido o scaduto*.
+
+1. Crea un nuovo token con le stesse impostazioni del punto 7.
+2. Inseriscilo in **Note → Cassaforte e collegamento → Aggiorna token** sul dispositivo giusto. Per MT5 cambialo negli Input dell'EA di **tutti e due** i terminali.
+3. Aggiorna la data in **Scadenze dei token**.
+4. Elimina il token vecchio da GitHub.
 
 ---
 
