@@ -15,7 +15,8 @@
 //|  l'app lo importa e da li' in poi lo conserva cifrato.           |
 //+------------------------------------------------------------------+
 #property copyright   "Quaderno di bordo"
-#property version     "2.20"
+#property version     "2.21"
+#define  QUADERNO_VERSIONE "2.21"
 #property description "Invia lo storico chiuso e l'equity al repository GitHub privato dei dati."
 #property description "Non fa trading: puoi lasciarlo su un grafico qualsiasi."
 
@@ -33,7 +34,6 @@ input datetime DaData        = 0;                  // Invia solo i trade chiusi 
 string   g_firma   = "";   // elenco dei trade gia' inviati
 datetime g_ultimo  = 0;    // ultimo invio riuscito
 string   g_sha     = "";   // versione del file su GitHub
-bool     g_avvisato= false;
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -45,6 +45,7 @@ int OnInit()
       Print("QuadernoExport: ContoQuaderno vuoto o non valido: scrivi axi oppure pers (altrimenti decide l'abbinamento nell'app).");
    Print("QuadernoExport: conto ",AccountInfoInteger(ACCOUNT_LOGIN)," -> ",(ContoQuaderno==""?"(da abbinare nell'app)":ContoQuaderno),
          ", trade chiusi dal ",(DaData>0?TimeToString(DaData,TIME_DATE):"(ultimi "+IntegerToString(GiorniStorico)+" giorni)"));
+   Stato("Avvio: primo invio in corso...");
    Esporta();
    return(INIT_SUCCEEDED);
   }
@@ -52,6 +53,22 @@ int OnInit()
 void OnDeinit(const int reason)
   {
    EventKillTimer();
+   Comment("");
+  }
+
+//+------------------------------------------------------------------+
+//| Stato visibile sul grafico (e nella scheda Esperti se cambia).    |
+//| Non contiene mai il token.                                        |
+//+------------------------------------------------------------------+
+string g_stato="";
+void Stato(const string s)
+  {
+   if(s!=g_stato)
+      Print("QuadernoExport: ",s);
+   g_stato=s;
+   Comment("QuadernoExport ",QUADERNO_VERSIONE," - conto ",AccountInfoInteger(ACCOUNT_LOGIN)," -> ",(ContoQuaderno==""?"(da abbinare nell'app)":ContoQuaderno),
+           "\nRepository: ",GitHubProprietario,"/",GitHubRepo,
+           "\n",s);
   }
 
 void OnTimer()
@@ -209,7 +226,10 @@ void Esporta()
         }
      }
    if(GitHubProprietario=="" || GitHubToken=="")
+     {
+      Stato("Manca GitHubProprietario o GitHubToken negli Input dell'EA.");
       return;
+     }
    bool nuoviTrade=(firma!=g_firma);
    bool tempoEquity=(TimeLocal()-g_ultimo)>=(datetime)(MathMax(5,MinutiEquity)*60);
    if(!nuoviTrade && !tempoEquity)
@@ -270,11 +290,8 @@ int Richiesta(const string metodo,const string url,const string corpo,string &ri
    ResetLastError();
    int c=WebRequest(metodo,url,Intestazioni(),15000,dati,ris,rh);
    risposta=CharArrayToString(ris,0,WHOLE_ARRAY,CP_UTF8);
-   if(c==-1 && !g_avvisato)
-     {
-      Print("QuadernoExport: aggiungi https://api.github.com in Strumenti > Opzioni > Expert Advisors > Consenti WebRequest (errore ",GetLastError(),").");
-      g_avvisato=true;
-     }
+   if(c==-1)
+      Stato("WebRequest bloccato (errore "+IntegerToString(GetLastError())+"): aggiungi https://api.github.com in Strumenti > Opzioni > Expert Advisors > Consenti WebRequest, poi rimetti l'EA sul grafico.");
    return c;
   }
 
@@ -284,7 +301,10 @@ bool Invia(const string csv)
    string url="https://api.github.com/repos/"+GitHubProprietario+"/"+GitHubRepo+"/contents/"+percorso;
    string b64=Base64(csv);
    if(b64=="")
+     {
+      Stato("Errore interno: non riesco a preparare il file da inviare.");
       return false;
+     }
    for(int tentativo=0;tentativo<2;tentativo++)
      {
       string r;
@@ -298,7 +318,7 @@ bool Invia(const string csv)
          else
             if(g==401 || g==403)
               {
-               Print("QuadernoExport: token non valido o senza permessi (",g,").");
+               Stato("Token rifiutato da GitHub (HTTP "+IntegerToString(g)+"): usa il token quaderno-mt5, non scaduto, con Contents in lettura e scrittura su quaderno-dati.");
                return false;
               }
         }
@@ -310,6 +330,7 @@ bool Invia(const string csv)
       if(c==200 || c==201)
         {
          g_sha=EstraiSha(r);
+         Stato("Ultimo invio riuscito: "+TimeToString(TimeLocal(),TIME_DATE|TIME_MINUTES)+" ("+percorso+")");
          return true;
         }
       if(c==409 || c==422)
@@ -317,8 +338,14 @@ bool Invia(const string csv)
          g_sha="";   // il file e' cambiato: rilegge la versione e riprova
          continue;
         }
-      if(c!=-1)
-         Print("QuadernoExport: GitHub ha risposto ",c,": ",StringSubstr(r,0,200));
+      if(c==404)
+         Stato("GitHub risponde 404: controlla GitHubProprietario e GitHubRepo, e che il token includa il repository quaderno-dati.");
+      else
+         if(c==401 || c==403)
+            Stato("Token rifiutato da GitHub (HTTP "+IntegerToString(c)+"): serve Contents in lettura e scrittura su quaderno-dati, token non scaduto.");
+         else
+            if(c!=-1)
+               Stato("GitHub ha risposto "+IntegerToString(c)+": "+StringSubstr(r,0,150));
       return false;
      }
    return false;
