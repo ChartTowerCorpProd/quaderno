@@ -187,6 +187,19 @@ Funziona così:
 - Funziona solo con MT5 aperto (PC acceso).
 - Puoi sempre correggere l'abbinamento in **Conti → MetaTrader 5 → Abbinamento dei conti**: cambia anche i trade e i saldi già importati.
 
+**Se non arriva niente.** Dalla versione 2.21 l'EA scrive il suo stato in alto a sinistra sul grafico (e nella scheda **Esperti** quando cambia). Prima di tutto controlla che in alto a destra del grafico ci sia l'icona dell'EA e non una croce: se c'è la croce, clic destro → **Expert Advisors → Proprietà → Comuni** e controlla che l'EA sia abilitato.
+
+| Messaggio sul grafico | Cosa fare |
+|---|---|
+| *Ultimo invio riuscito: …* | Funziona. Nell'app premi **Sincronizza ora**: il saldo compare in **Conti**, i trade chiusi dalla data scelta in **Registro → Da contestualizzare**. |
+| *WebRequest bloccato (errore 4014)* | **Strumenti → Opzioni → Expert Advisors**: spunta *Consenti WebRequest per gli URL elencati* e aggiungi esattamente `https://api.github.com`. Poi togli e rimetti l'EA sul grafico. |
+| *Token rifiutato da GitHub (HTTP 401)* | Token sbagliato, incompleto o scaduto: ricopialo (senza spazi) o creane uno nuovo `quaderno-mt5`. |
+| *Token rifiutato da GitHub (HTTP 403)* o *GitHub risponde 404* | Il token non ha accesso a `quaderno-dati` o non ha **Contents: Read and write**; oppure `GitHubProprietario`/`GitHubRepo` sono scritti male (`ChartTowerCorpProd`, `quaderno-dati`). |
+| *Manca GitHubProprietario o GitHubToken* | Compila gli Input dell'EA. |
+| Nessun messaggio | L'EA non è in esecuzione o è la versione vecchia: ricopia `QuadernoExport.mq5`, ricompila (F7) e rimettilo sul grafico. |
+
+Un invio riuscito si vede anche su GitHub: in `quaderno-dati` → *Commits* compare *MT5: storico e equity …* e nasce la cartella `mt5/`.
+
 ---
 
 ## Uso quotidiano
