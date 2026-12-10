@@ -88,6 +88,15 @@
     return null;
   }
 
+  /* ---------- abbinamento dei trade: stesso strumento su broker diversi, ora più vicina ---------- */
+  const normSym = s => String(s || '').split(/[.\-_ ]/)[0].replace(/^([A-Z0-9]{3,})[a-z]+$/, '$1').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const hmMin = h => { const m = String(h || '').match(/^(\d{1,2})[:.](\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+  function closest(cands, h, maxMin) {         // il candidato con l'ora più vicina a h, entro maxMin minuti (senza ore: il primo)
+    const a = hmMin(h); let best = null, bd = Infinity;
+    for (const c of cands) { const b = hmMin(c.h), d = a == null || b == null ? maxMin : Math.abs(a - b); if (d <= maxMin && d < bd) { best = c; bd = d; } }
+    return best;
+  }
+
   /* ---------- testo sicuro e markdown essenziale (tutto escapato prima) ---------- */
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function md(src) {
@@ -178,5 +187,5 @@
     return zip(files.map(([name, d]) => ({ name, data: utf8(d) })));
   }
 
-  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, safeKey, parseJSON, deq, clone, merge3, FILE, dayFile, tradeFile, kindOf, esc, md, csv, crc32, zip, xlsx });
+  root.QB = Object.freeze({ ITER, utf8, unutf8, rnd, toB64, fromB64, newDataKey, seal, open, sealText, openText, passKey, prfKey, wrapWithSecret, unwrapWithSecret, keyProof, checkKeyProof, recoveryCode, normCode, safeKey, parseJSON, deq, clone, merge3, FILE, dayFile, tradeFile, kindOf, normSym, closest, esc, md, csv, crc32, zip, xlsx });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -62,6 +62,12 @@ assert.equal(QB.kindOf('mt5/12345678.csv'), 'mt5');
 for (const p of ['trade/2026-11.json', 'chiave.json', 'README.md', 'dati/trade-2026-1.enc', '../dati/note.enc']) assert.equal(QB.kindOf(p), null);
 ok('percorsi dei file del repository dati');
 
+// abbinamento dei trade tra broker: simbolo senza suffisso, ora più vicina entro il limite
+assert.deepEqual(['EURUSD.pr', 'eurusd.pa', 'XAUUSDm', 'NAS100-ECN', 'GER40_x', 'Gold', 'US30'].map(QB.normSym), ['EURUSD', 'EURUSD', 'XAUUSD', 'NAS100', 'GER40', 'GOLD', 'US30']);
+assert.equal(QB.closest([{ h: '10:40', id: 1 }, { h: '10:05', id: 2 }, { h: '13:00', id: 3 }], '10:00', 90).id, 2);
+assert.equal(QB.closest([{ h: '13:00' }], '10:00', 90), null);
+ok('abbinamento dei trade tra broker');
+
 // markdown: niente HTML iniettabile
 const h = QB.md('# Titolo\n<script>alert(1)</script> **ok** [x](javascript:alert(1)) [y](https://example.com)');
 assert.ok(!h.includes('<script>') && !h.includes('href="javascript')); assert.ok(h.includes('href="https://example.com"')); ok('markdown sicuro');

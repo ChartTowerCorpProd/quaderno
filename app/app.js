@@ -1,6 +1,6 @@
 {
 'use strict';
-const VERSIONE='1.1.0';
+const VERSIONE='1.2.0';
 /* ---------- utilities ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=QB.esc;
@@ -54,7 +54,7 @@ const DEF={
  rules:{maxLossR:2,maxTrades:3,minSleep:6,minEnergy:3},
  axi:{stage:0,reset:'',allocStart:5000,equityStart:0,fx:1.13},
  pers:{start:0,ladder:[],rules:'',ccy:'€'},
- mt5:{map:{},tz:0,from:''},
+ mt5:{map:{},tz:0,tzAcct:{},from:''},
  goal:0,
  profile:'',
  lockMin:10,
@@ -72,16 +72,16 @@ const STAGES=[
  {n:'Pro M',eq:20000,edge:90,mult:50,max:1000000,share:80,target:null,days:null,trades:null,loss:10}];
 
 const MOTIVI=['Notizia o evento macro','Lettura discrezionale del grafico','Impulso o FOMO','Recupero di una perdita','Test o prova','Gestione o copertura di un altro trade','Altro'];
-const originLabel=t=>{if(!t.strat)return 'Origine da indicare';if(t.strat==='-')return 'Fuori checklist'+(t.motivo?' · '+t.motivo:'');const c=C().checklists.find(x=>x.id===t.strat);return c?c.name:'Checklist '+t.strat};
+const originLabel=t=>{if(!t.strat)return t.cxd?'Già contestualizzato':'Origine da indicare';if(t.strat==='-')return 'Fuori checklist'+(t.motivo?' · '+t.motivo:'');const c=C().checklists.find(x=>x.id===t.strat);return c?c.name:'Checklist '+t.strat};
 // contesto valido: almeno due parole e 10 caratteri
 const ctxOk=s=>{s=String(s||'').trim();return s.length>=10&&words(s)>=2};
-const needsCtx=t=>t.stato!=='skip'&&(!t.strat||(t.strat==='-'&&!t.motivo)||!ctxOk(t.ctx));
+const needsCtx=t=>t.stato!=='skip'&&!t.cxd&&(!t.strat||(t.strat==='-'&&!t.motivo)||!ctxOk(t.ctx));
 /* ---------- state ---------- */
 const S={cfg:null,days:{},trades:{},snaps:{},book:{},coach:{},note:{text:''}};
 function mergeCfg(doc){const c=clone(DEF);if(doc&&typeof doc==='object'){for(const k of Object.keys(doc)){if(!QB.safeKey(k))continue;const v=doc[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]))c[k]=Object.assign(c[k],clone(v));else c[k]=clone(v)}}return c}
 S.cfg=mergeCfg(null);
 const C=()=>S.cfg;
-let JUST='',LACCT='axi',NOTE_EDIT=false,VIEW='oggi',CUR=today(),FORM=false,TF=null,ET='lm',DTAB='pag',RSEL='',CHED=null,CM=today().slice(0,7),NEQ='',PEND=false,RQ=0,ROS=[],AFTER=[],IMPORTING=false;
+let BK={from:'',to:''},JUST='',LACCT='axi',NOTE_EDIT=false,VIEW='oggi',CUR=today(),FORM=false,TF=null,ET='lm',DTAB='pag',RSEL='',CHED=null,CM=today().slice(0,7),NEQ='',PEND=false,RQ=0,ROS=[],AFTER=[],IMPORTING=false;
 const JF={acct:'all',strat:'all',side:'all',res:'all',month:today().slice(0,7)};
 const AF={acct:'all',per:'all'};
 const SF={axi:{d:today(),kind:'saldo',eq:'',alloc:'',edge:'',n:'',amt:'',note:''},pers:{d:today(),kind:'saldo',eq:'',amt:'',note:''}};
@@ -383,6 +383,7 @@ function vRegistro(){const all=tlist(),F=JF,money=F.acct!=='all',c=CCY(F.acct),v
  <p class="plab">MetaTrader 5</p><div class="prow"><label class="pbtn filebtn">Importa CSV<input type="file" accept=".csv,text/csv,text/plain" data-file="mt5"></label>${connected()?'<button class="pbtn" data-act="resync">Sincronizza ora</button>':''}<a class="pbtn" href="#conti">Collega MT5</a></div>${SYNC.msg?`<p class="small muted">${esc(SYNC.msg)}</p>`:''}
  <blockquote class="quote">«${esc(q)}»</blockquote></div>
  <div class="page r"><div class="ribbon"></div><div class="rhead"><p class="hmonth">${esc(fMonth(F.month))}</p>${todo?`<p class="small"><span class="todo">${todo} da contestualizzare</span> indica la checklist (o il motivo) e due righe di contesto</p>`:''}${jfDesc()?`<p class="small"><span class="todo">Filtri attivi: ${esc(jfDesc())}</span> <button class="pbtn" data-act="jfclear">Mostra tutto</button></p>`:''}</div>
+ ${F.res==='todo'?`<div class="pin" style="margin:6px 0 26px"><h4>Già contestualizzati?</h4><p class="small">Per i trade che hai già valutato altrove: escono da “Da contestualizzare” senza origine né contesto (in Analisi restano senza origine).</p><div class="fg"><label class="f">Dal<input type="date" data-bk="from" value="${esc(BK.from)}"></label><label class="f">Al<input type="date" data-bk="to" value="${esc(BK.to||today())}"></label></div><p class="mt"><button class="pbtn" data-act="bkdone" data-confirm>Segna ${bkList().length} trade come già contestualizzati</button></p></div>`:''}
  ${inM.length?inM.map(entry).join(''):`<p class="empty-hand">Nessuna operazione${jfDesc()?' con questi filtri':' registrata'}<small>in ${MM[+mm[1]-1]} ${esc(mm[0])}</small></p>`}
  <div class="pfoot"><button class="corner" data-act="jmonth" data-v="-1" aria-label="Mese precedente">◄</button><div><h4>Riepilogo ${MM[+mm[1]-1]} ${esc(mm[0])}</h4><p>trade: ${mEx.length} · ${money?'PnL':'R'}: <b class="${pcls(mNet)}">${fm(mNet)}</b> · win: ${pc(stats(mEx).win)}</p></div><button class="corner nx" data-act="jmonth" data-v="1" aria-label="Mese successivo">►</button></div></div>
  </div></div>`}
@@ -395,7 +396,8 @@ function tradeForm(){const t=TF,c=CCY(t.acct),sk=t.stato==='skip',o=(v,l,cur)=>`
  return `<form class="card tform" id="tform" data-form="tform" style="margin-bottom:22px"><div class="row" style="justify-content:space-between"><h3>${t.id?'Modifica trade':'Nuovo trade'}${t.src==='mt5'?' <span class="badge">da MT5</span>':''}</h3><div class="seg">${[['ok','Eseguito'],['skip','Scartato']].map(([v,l])=>`<button type="button" class="chip" data-act="tfset" data-k="stato" data-v="${v}" aria-pressed="${t.stato===v}">${l}</button>`).join('')}</div></div>
  <div class="origin mt"><span class="lbl">Origine del trade · obbligatoria</span><div class="chips mt">${C().checklists.map(x=>`<button type="button" class="chip" data-act="tfset" data-k="strat" data-v="${esc(x.id)}" aria-pressed="${t.strat===x.id}">${esc(x.name)}</button>`).join('')}<button type="button" class="chip err" data-act="tfset" data-k="strat" data-v="-" aria-pressed="${t.strat==='-'}">Fuori checklist</button></div>
  ${t.strat==='-'?`<label class="f mt">Motivo · obbligatorio<select id="tf-motivo" data-tf="motivo">${o('','Scegli il motivo',t.motivo)}${MOTIVI.map(m=>o(m,m,t.motivo)).join('')}</select></label>`:''}
- <label class="f mt">${t.stato==='skip'?'Perché l’ho scartato':'Contesto · obbligatorio'}<textarea id="tf-ctx" data-tf="ctx" rows="2" placeholder="${t.strat==='-'?'Perché sono entrato fuori checklist e cosa ho visto':'Cosa ho visto: livello, conferme, timeframe'}">${esc(t.ctx||'')}</textarea></label></div>
+ <label class="f mt">${t.stato==='skip'?'Perché l’ho scartato':'Contesto · obbligatorio'}<textarea id="tf-ctx" data-tf="ctx" rows="2" placeholder="${t.strat==='-'?'Perché sono entrato fuori checklist e cosa ho visto':'Cosa ho visto: livello, conferme, timeframe'}">${esc(t.ctx||'')}</textarea></label>
+ ${twinBox(t)}<label class="cb"><input type="checkbox" data-tf="cxd"${t.cxd?' checked':''}> Già contestualizzato altrove: non chiedere origine e contesto</label></div>
  <div class="fg mt"><label class="f">Data<input type="date" id="tf-d" data-tf="d" value="${esc(t.d)}"></label><label class="f">Ora<input type="time" id="tf-h" data-tf="h" value="${esc(t.h)}"></label>
  <label class="f">Conto<select id="tf-acct" data-tf="acct" data-rr>${o('axi','Axi Select ($)',t.acct)}${o('pers','Personale ('+PCY()+')',t.acct)}</select></label>
  <label class="f">Strumento<input id="tf-sym" data-tf="sym" list="syms" autocomplete="off" value="${esc(t.sym)}" placeholder="XAUUSD"></label>
@@ -411,15 +413,17 @@ function tradeForm(){const t=TF,c=CCY(t.acct),sk=t.stato==='skip',o=(v,l,cur)=>`
  <label class="f mt">Note<textarea id="tf-note" data-tf="note" rows="2" placeholder="Perché sono entrato, cosa ho visto, cosa rifarei">${esc(t.note)}</textarea></label>
  <p id="tf-err" class="small neg mt" role="alert"></p><div class="row mt"><button type="button" class="btn go" data-act="tfsave">Salva trade</button><button type="button" class="btn ghost" data-act="tfcancel">Annulla</button>${t.id?'<button type="button" class="btn ghost" data-act="tfdel" data-confirm>Elimina</button>':''}</div></form>`}
 function updCalc(){if(!TF)return;const rr=calcRR(TF),R=calcR(TF),a=$('#tf-rr'),b=$('#tf-R');if(a)a.textContent=rr!=null?'1:'+n2(rr):'–';if(b){b.textContent=R!=null?fR(R):'–';b.className='mono '+cls(R)}}
-function tfSave(){const miss=!TF.strat?'Indica da quale checklist viene il trade, oppure “Fuori checklist”.':TF.strat==='-'&&!TF.motivo&&TF.stato!=='skip'?'Scegli il motivo del trade fuori checklist.':TF.stato!=='skip'&&!ctxOk(TF.ctx)?'Scrivi almeno due parole di contesto (almeno 10 caratteri).':'';if(miss){const e=$('#tf-err');if(e){e.textContent=miss;e.scrollIntoView({block:'center'})}return}
+function tfSave(){const miss=TF.cxd?'':!TF.strat?'Indica da quale checklist viene il trade, oppure “Fuori checklist”.':TF.strat==='-'&&!TF.motivo&&TF.stato!=='skip'?'Scegli il motivo del trade fuori checklist.':TF.stato!=='skip'&&!ctxOk(TF.ctx)?'Scrivi almeno due parole di contesto (almeno 10 caratteri).':'';if(miss){const e=$('#tf-err');if(e){e.textContent=miss;e.scrollIntoView({block:'center'})}return}
  const t=clone(TF),id=t.id||uid(),from=t.fromCk;delete t.id;delete t.fromCk;delete t._id;
  ['entry','sl','tp','size','risk','pnl','close'].forEach(k=>{t[k]=num(t[k])});if(!t.d)t.d=today();
  t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;if(t.strat!=='-')t.motivo='';if(!needsCtx(t))delete t.todo;
  t.ts=t.ts||Date.now();const old=S.trades[id];if(old&&old.d&&old.d.slice(0,7)!==t.d.slice(0,7))mark(QB.tradeFile(old.d));S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);
  if(from){const D=S.days[t.d];if(D&&D.ops&&D.ops[from]){delete D.ops[from];saveDay(t.d)}}
+ // stesso metodo sull'altro conto: se il trade gemello c'è già lo aggiorno, altrimenti lo farà l'import MT5
+ let twMsg='';if(t.both){const tw=twinOf(t,id);if(tw){copyCtx(t,S.trades[tw._id]);save('trades/'+tw._id,()=>S.trades[tw._id]);t.both=false;twMsg=' e copiato sull’altro conto'}}
  // il trade appena salvato deve vedersi: se un filtro lo nasconde, i filtri si tolgono; poi si evidenzia
  FORM=false;TF=null;LACCT=t.acct==='pers'?'pers':'axi';JF.month=t.d.slice(0,7);const vis=jfPass(Object.assign({},t,{_id:id}));if(!vis)jfClear();
- JUST=id;toast(vis?'Trade salvato':'Trade salvato: ho tolto i filtri che lo nascondevano');cacheStoreNow();schedule(800);render()}
+ JUST=id;toast((vis?'Trade salvato':'Trade salvato: ho tolto i filtri che lo nascondevano')+twMsg);cacheStoreNow();schedule(800);render()}
 
 /* ---------- view: Analisi ---------- */
 function deep(E,val){const v=E.map(val),n=E.length,w=v.filter(x=>x>0),l=v.filter(x=>x<0),gw=sum(w),gl=-sum(l),R=E.filter(t=>t.R!=null).map(t=>t.R);
@@ -509,19 +513,41 @@ function needCard(){if(!C().goal)return '';return `<div class="card mt"><span cl
 /* ---------- MT5 import ---------- */
 function parseMT5(txt){const lines=String(txt||'').replace(/^﻿/,'').replace(/\r/g,'').split('\n').filter(x=>x.trim());let acc=null,hdr=null;const rows=[];
  for(const ln of lines){const c=ln.split(';').map(x=>x.trim());if(c[0]==='#conto'){acc={login:c[1],ccy:c[2],bal:num(c[3]),eq:num(c[4]),hint:okAcct(c[6])};continue}if(!hdr){if(c[0]==='account')hdr=c;continue}const o={};hdr.forEach((h,i)=>{o[h]=c[i]});rows.push(o)}return{acc,rows}}
-function mt5Time(s){const m=String(s||'').match(/(\d{4})[.\-](\d{2})[.\-](\d{2})[ T](\d{2}):(\d{2})/);if(!m)return null;const off=+(C().mt5.tz||0);const d=new Date(+m[1],+m[2]-1,+m[3],+m[4]+off,+m[5]);return{d:ymd(d),h:pad(d.getHours())+':'+pad(d.getMinutes())}}
+/* ---------- coerenza tra registro, Opera e MT5 ---------- */
+const otherAcct=a=>a==='pers'?'axi':'pers';
+const CTXF=['strat','motivo','ctx','chk','chkOk','emo','err','good'];
+const copyCtx=(a,b)=>{for(const k of CTXF)b[k]=a[k]&&typeof a[k]==='object'?clone(a[k]):a[k];if(!needsCtx(b))delete b.todo};
+// lo stesso trade sull'altro conto: stesso giorno, strumento (senza suffisso del broker) e direzione, ora più vicina entro 90 minuti
+function twinOf(t,id){if(!t||!t.sym||!t.d)return null;const o=otherAcct(t.acct),s=QB.normSym(t.sym);
+ return QB.closest(Object.entries(S.trades).filter(([k,x])=>k!==id&&!x.del&&x.acct===o&&x.d===t.d&&x.dir===t.dir&&x.stato!=='skip'&&QB.normSym(x.sym)===s).map(([k,x])=>Object.assign({},x,{_id:k})),t.h,90)}
+function twinBox(t){if(!t.sym)return '<p class="small muted">Indica lo strumento per poter applicare lo stesso metodo all’altro conto.</p>';const tw=twinOf(t,t.id),o=otherAcct(t.acct)==='pers'?'Personale':'Axi';
+ return `<label class="cb"><input type="checkbox" data-tf="both"${t.both?' checked':''}> ${tw?`Stesso metodo anche su ${esc(o)}: ${esc(tw.sym)} ${tw.dir==='sell'?'SELL':'BUY'} delle ${esc(tw.h||'?')}${tw.todo||needsCtx(tw)?' (da contestualizzare)':''}`:`Ho fatto lo stesso trade anche su ${esc(o)}: copia origine e contesto quando arriva da MT5`}</label>`}
+// un trade registrato a mano (es. da Opera) e lo stesso trade arrivato da MT5 diventano uno solo: numeri da MT5, contesto tuo
+function mergeManual(t,id){const s=QB.normSym(t.sym);
+ const m=QB.closest(Object.entries(S.trades).filter(([k,x])=>!x.del&&x.src!=='mt5'&&x.stato!=='skip'&&x.acct===t.acct&&x.d===t.d&&x.dir===t.dir&&x.sym&&QB.normSym(x.sym)===s).map(([k,x])=>Object.assign({},x,{_id:k})),t.h,180);
+ if(!m)return false;for(const k of [...CTXF,'risk','both','cxd','be'])if(m[k]!=null&&m[k]!=='')t[k]=typeof m[k]==='object'?clone(m[k]):m[k];
+ t.risk=num(t.risk);if(m.note)t.note=m.note+(t.note?' · MT5: '+t.note:'');const o=S.trades[m._id];o.del=true;o.merged=id;o.delAt=Date.now();save('trades/'+m._id,()=>o);return true}
+// scegliendo una checklist, le spunte fatte in Opera quel giorno vengono collegate al trade
+function attachTicks(T){if(!T||!T.strat||T.strat==='-'||T.fromCk===T.strat)return;const D=S.days[T.d],tk=D&&D.ops&&D.ops[T.strat];if(!tk||!Object.keys(tk).length)return;T.chk=clone(tk);T.chkOk=!!ckValid(ckById(T.strat),tk);T.fromCk=T.strat}
+// trade già valutati altrove: escono da "Da contestualizzare" senza origine né contesto
+const bkList=()=>{const a=BK.from||'0000-00-00',b=BK.to||today();return Object.entries(S.trades).filter(([,t])=>!t.del&&(t.todo||needsCtx(t))&&t.d>=a&&t.d<=b)};
+function bulkDone(){const L=bkList();for(const [id,t] of L){t.cxd=true;delete t.todo;save('trades/'+id,()=>S.trades[id])}toast(L.length?L.length+(L.length===1?' trade segnato':' trade segnati')+' come già contestualizzati':'Nessun trade da segnare in queste date');render()}
+// ore da aggiungere all'ora del server del broker, per conto (Conti → MetaTrader 5)
+const tzOf=a=>{const v=num((C().mt5.tzAcct||{})[a]);return v!=null?v:+(C().mt5.tz||0)};
+function mt5Time(s,off){const m=String(s||'').match(/(\d{4})[.\-](\d{2})[.\-](\d{2})[ T](\d{2}):(\d{2})/);if(!m)return null;off=off!=null?off:+(C().mt5.tz||0);const d=new Date(+m[1],+m[2]-1,+m[3],+m[4]+off,+m[5]);return{d:ymd(d),h:pad(d.getHours())+':'+pad(d.getMinutes())}}
 const sid=s=>String(s||'').replace(/[^\w-]/g,'');
-async function importMT5(txt,manual){if(IMPORTING)return 0;IMPORTING=true;let n=0,old=0;
+async function importMT5(txt,manual){if(IMPORTING)return 0;IMPORTING=true;let n=0,old=0,mrg=0,twn=0;
  try{const{acc,rows}=parseMT5(txt);if(!rows.length&&!acc){toast('File non riconosciuto: usa il CSV dell’EA QuadernoExport');return 0}
- for(const r of rows){const login=sid(r.account||(acc&&acc.login)||'mt5'),id='mt5-'+login+'-'+sid(r.position);if(!r.position||S.trades[id])continue;const op=mt5Time(r.open_time);if(!op)continue;const cl=mt5Time(r.close_time)||op;if(C().mt5.from&&cl.d<C().mt5.from){old++;continue}const hint=acc&&sid(acc.login)===login?acc.hint:'';
+ for(const r of rows){const login=sid(r.account||(acc&&acc.login)||'mt5'),id='mt5-'+login+'-'+sid(r.position);if(!r.position||S.trades[id])continue;const hint=acc&&sid(acc.login)===login?acc.hint:'',acct=acctOf(login,r.currency||(acc&&acc.ccy)||'',hint),off=tzOf(acct);const op=mt5Time(r.open_time,off);if(!op)continue;const cl=mt5Time(r.close_time,off)||op;if(C().mt5.from&&cl.d<C().mt5.from){old++;continue}
   const ccy=r.currency||(acc&&acc.ccy)||'',dir=r.type==='sell'?'sell':'buy',entry=num(r.open_price),close=num(r.close_price);let sl=num(r.sl_open);if(!sl)sl=num(r.sl_close);if(!sl)sl=null;let tp=num(r.tp_open);if(!tp)tp=num(r.tp_close);if(!tp)tp=null;
   const pnl=Math.round(((num(r.profit)||0)+(num(r.commission)||0)+(num(r.swap)||0))*100)/100,sg=dir==='buy'?1:-1,tol=Math.abs(entry||0)*0.00003;
   let Rp=null;if(sl!=null&&entry!=null&&close!=null&&Math.abs(entry-sl)>tol)Rp=Math.round(sg*(close-entry)/Math.abs(entry-sl)*100)/100;
   let es='man';if(tp!=null&&close!=null&&Math.abs(close-tp)<=tol)es='tp';else if(sl!=null&&close!=null&&Math.abs(close-sl)<=tol)es=Math.abs(sl-entry)<=tol?'be':'sl';else if(close!=null&&entry!=null&&Math.abs(close-entry)<=tol)es='be';
-  const t={d:op.d,h:op.h,dc:cl.d,acct:acctOf(login,ccy,hint),ccy,sym:r.symbol||'',dir,strat:'',motivo:'',ctx:'',chk:{},chkOk:false,entry,sl,tp,close,size:num(r.volume),risk:null,pnl,esito:es,Rp,emo:'',err:[],good:[],note:r.comment||'',stato:'ok',be:false,src:'mt5',login,pos:sid(r.position),ts:Date.now(),todo:true};
-  t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);n++}
+  const t={d:op.d,h:op.h,dc:cl.d,acct,ccy,sym:r.symbol||'',dir,strat:'',motivo:'',ctx:'',chk:{},chkOk:false,entry,sl,tp,close,size:num(r.volume),risk:null,pnl,esito:es,Rp,emo:'',err:[],good:[],note:r.comment||'',stato:'ok',be:false,src:'mt5',login,pos:sid(r.position),ts:Date.now(),todo:true};
+  if(mergeManual(t,id))mrg++;else{const tw=twinOf(t,id);if(tw&&tw.both){copyCtx(tw,t);S.trades[tw._id].both=false;save('trades/'+tw._id,()=>S.trades[tw._id]);twn++}}
+  t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;if(!needsCtx(t))delete t.todo;S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);n++}
  if(acc&&acc.eq!=null&&acc.login){const a=acctOf(sid(acc.login),acc.ccy,acc.hint),d=today(),k='mt5-'+sid(acc.login)+'-'+d,p=S.snaps[k];if(!p||p.eq!==acc.eq){S.snaps[k]={d,acct:a,kind:'saldo',eq:acc.eq,bal:acc.bal,note:'da MT5',src:'mt5',login:sid(acc.login),ts:Date.now()};save('snaps/'+k,()=>S.snaps[k])}}
- SYNC.last=Date.now();SYNC.msg=(n?n+(n===1?' trade importato':' trade importati')+' da MT5':'MT5 letto: nessun trade nuovo')+(old?' · '+old+' chiusi prima del '+fShort(C().mt5.from)+' ignorati':'');if(manual||n)toast(SYNC.msg)}
+ SYNC.last=Date.now();SYNC.msg=(n?n+(n===1?' trade importato':' trade importati')+' da MT5':'MT5 letto: nessun trade nuovo')+(mrg?' · '+mrg+' uniti al trade registrato a mano':'')+(twn?' · '+twn+' con il contesto dell’altro conto':'')+(old?' · '+old+' chiusi prima del '+fShort(C().mt5.from)+' ignorati':'');if(manual||n)toast(SYNC.msg)}
  finally{IMPORTING=false;soft()}return n}
 function readFile(el){const f=el.files&&el.files[0],k=el.dataset.file;if(!f)return;f.text().then(t=>{if(k==='seed'){try{JSON.parse(t)}catch(e){msg('su-msg','File non valido');return}SETUP.seed=t;SETUP.step='device';render();return}return k==='backup'?importBackup(t):importMT5(t,true)}).catch(()=>toast('File non leggibile'));el.value=''}
 /* ---------- view: Diario ---------- */
@@ -557,7 +583,7 @@ function chapView(){const ch=Object.entries(S.book).filter(([,b])=>!b.del).sort(
  return `<div class="book"><div class="spread"><div class="page l toc"><h2 class="ptitle">Capitoli</h2><p class="psub">la scrittura lunga</p><hr class="prule"><p><button class="pbtn" data-act="bnew">+ Nuovo capitolo</button></p>${ch.map(([id,x])=>`<button class="pbtn" data-act="bopen" data-id="${esc(id)}" aria-pressed="${CHED===id}"><span>${esc(x.title||'Senza titolo')}</span><span>${words(x.text)} parole</span></button>`).join('')||'<p class="muted mt">Qui scrivi i capitoli del tuo libro, separati dal diario di ogni giorno.</p>'}</div>
  <div class="page r"><div class="ribbon"></div>${b?`<div class="rhead"><label class="f">Titolo<input data-f="book.${esc(CHED)}.title" value="${esc(b.title||'')}"></label><p class="small muted">${words(b.text)} parole</p></div><textarea class="big" data-f="book.${esc(CHED)}.text" aria-label="Testo del capitolo" placeholder="Inizia a scrivere…">${esc(b.text||'')}</textarea><p class="mt"><button class="pbtn red" data-act="bdel" data-id="${esc(CHED)}" data-confirm>Elimina capitolo</button></p>`:'<p class="empty-hand">Scegli un capitolo<small>o creane uno nuovo a sinistra</small></p>'}</div></div></div>`}
 /* ---------- view: Note, collegamento, cestino, backup ---------- */
-function vNote(){const bin=[...Object.entries(S.trades).filter(([,x])=>x.del).map(([id,x])=>({c:'trades',id,l:'Trade '+(x.sym||'')+' del '+(x.d?fShort(x.d):'?'),at:x.delAt})),...Object.entries(S.snaps).filter(([,x])=>x.del).map(([id,x])=>({c:'snaps',id,l:(x.kind==='saldo'?'Saldo':x.kind==='dep'?'Deposito':'Prelievo')+' '+(x.acct==='pers'?'personale':'Axi')+' del '+(x.d?fShort(x.d):'?'),at:x.delAt})),...Object.entries(S.book).filter(([,x])=>x.del).map(([id,x])=>({c:'book',id,l:'Capitolo “'+(x.title||'Senza titolo')+'”',at:x.delAt}))].sort((a,b)=>(b.at||0)-(a.at||0));
+function vNote(){const bin=[...Object.entries(S.trades).filter(([,x])=>x.del&&!x.merged).map(([id,x])=>({c:'trades',id,l:'Trade '+(x.sym||'')+' del '+(x.d?fShort(x.d):'?'),at:x.delAt})),...Object.entries(S.snaps).filter(([,x])=>x.del).map(([id,x])=>({c:'snaps',id,l:(x.kind==='saldo'?'Saldo':x.kind==='dep'?'Deposito':'Prelievo')+' '+(x.acct==='pers'?'personale':'Axi')+' del '+(x.d?fShort(x.d):'?'),at:x.delAt})),...Object.entries(S.book).filter(([,x])=>x.del).map(([id,x])=>({c:'book',id,l:'Capitolo “'+(x.title||'Senza titolo')+'”',at:x.delAt}))].sort((a,b)=>(b.at||0)-(a.at||0));
  const nt=(S.note&&S.note.text)||'';
  return `<div class="grid2e">${secCard()}<div class="stackv">${tokCard()}<div class="card"><span class="lbl">Storico e backup</span><h3 class="mt">Niente si perde</h3><p class="small muted">Ogni modifica è un salvataggio cifrato e datato nel repository. Il backup e l’Excel invece sono in chiaro: conservali in un posto sicuro.</p><div class="row mt"><button class="btn go" data-act="xlsx">Scarica Excel</button><button class="btn" data-act="exp">Backup completo (JSON)</button><button class="btn ghost" data-act="csv">Trade in CSV</button></div><label class="btn ghost filebtn mt">Importa un backup<input type="file" accept=".json,application/json" data-file="backup"></label></div>
  <div class="card"><span class="lbl">Cestino</span><h3 class="mt">${bin.length?bin.length+(bin.length===1?' voce eliminata':' voci eliminate'):'Vuoto'}</h3>${bin.length?bin.slice(0,40).map(x=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span class="small">${esc(x.l)}</span><button class="btn sm" data-act="restore" data-c="${esc(x.c)}" data-id="${esc(x.id)}">Ripristina</button></div>`).join(''):'<p class="small muted">Quello che elimini finisce qui e resta salvato nella cassaforte.</p>'}</div></div></div>
@@ -607,6 +633,7 @@ function mt5Logins(){const m=new Map();const put=(l,a,ts)=>{if(!l||!QB.safeKey(l
 function mt5Card(){const L=mt5Logins(),from=C().mt5.from||'';
  return `<div class="card mt5 mt"><span class="lbl">MetaTrader 5</span><h3 class="mt">Un EA per ogni terminale, senza referral</h3><ol><li>In ogni MT5: Strumenti → Opzioni → Expert Advisors → spunta “Consenti WebRequest per gli URL elencati” e aggiungi <span class="mono">https://api.github.com</span>.</li><li>Copia <b>QuadernoExport.mq5</b> in File → Apri cartella dati → MQL5 → Experts di ogni terminale, compilalo (F7) e trascinalo su un grafico.</li><li>Negli Input: proprietario (il tuo account GitHub), repository dati, token MT5, <b>ContoQuaderno</b> (<span class="mono">axi</span> sul terminale Axi, <span class="mono">pers</span> su quello del conto personale) e <b>DaData</b> (il giorno da cui contare). Non apre trade: quando ne chiudi uno, e ogni ora per l’equity, invia lo storico al repository dati e il quaderno lo importa e lo cifra da solo.</li></ol>
  <div class="fg mt"><label class="f">Conta i trade MT5 chiusi dal<input type="date" data-f="cfg.mt5.from" value="${esc(from)}"></label></div><p class="stepnote">${from?`I trade chiusi prima del ${esc(fLong(from))} non vengono importati: analisi e metriche partono da lì.`:'Vuoto: si importano tutti i trade che l’EA invia (al massimo 90 giorni).'}</p>
+ <div class="fg mt"><label class="f">Ore da aggiungere · Axi<input inputmode="decimal" data-f="cfg.mt5.tzAcct.axi" data-num value="${esc((C().mt5.tzAcct||{}).axi??'')}" placeholder="0"></label><label class="f">Ore da aggiungere · Personale<input inputmode="decimal" data-f="cfg.mt5.tzAcct.pers" data-num value="${esc((C().mt5.tzAcct||{}).pers??'')}" placeholder="0"></label></div><p class="stepnote">Gli orari arrivano nell’ora del server del broker. Se il broker è un’ora avanti rispetto all’Italia scrivi −1. Vale per i trade importati da quel momento.</p>
  ${from?`<p><button class="btn sm ghost" data-act="mt5purge" data-confirm>Sposta nel Cestino trade e saldi MT5 precedenti al ${esc(fShort(from))}</button></p>`:''}
  <div class="row mt"><label class="btn filebtn">Importa un file CSV a mano<input type="file" accept=".csv,text/csv,text/plain" data-file="mt5"></label>${connected()?'<button class="btn" data-act="resync">Controlla adesso</button>':''}</div>
  <p class="small muted mt">${esc(SYNC.msg||'Nessuna importazione ancora.')}${SYNC.last?' · ultima alle '+new Date(SYNC.last).toTimeString().slice(0,5):''}</p>
@@ -645,7 +672,8 @@ const ACT={
  cdelck:b=>{S.cfg.checklists.splice(+b.dataset.ci,1);saveCfg();render()},
  tnew:()=>{TF=newTF();FORM=true;render();scrollTop()},
  tedit:b=>{const t=S.trades[b.dataset.id];if(!t)return;TF=Object.assign(newTF(),clone(t),{id:b.dataset.id});['entry','sl','tp','size','risk','pnl'].forEach(k=>{TF[k]=TF[k]==null?'':String(TF[k]).replace('.',',')});FORM=true;if(VIEW!=='registro')go('registro');else{render();scrollTop()}},
- tfset:b=>{TF[b.dataset.k]=b.dataset.v;cacheStore();render()},
+ tfset:b=>{TF[b.dataset.k]=b.dataset.v;if(b.dataset.k==='strat')attachTicks(TF);cacheStore();render()},
+ bkdone:()=>bulkDone(),
  tfchip:b=>{const a=TF[b.dataset.k]||(TF[b.dataset.k]=[]),t=b.dataset.t,i=a.indexOf(t);if(i>=0)a.splice(i,1);else a.push(t);b.setAttribute('aria-pressed',String(i<0));cacheStore()},
  tfsave:()=>tfSave(),
  tfcancel:()=>{FORM=false;TF=null;cacheStore();render()},
@@ -748,7 +776,7 @@ function bind(){
  document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if(b.hasAttribute('data-confirm')&&b.dataset.armed!=='1'){e.preventDefault();b.dataset.armed='1';b.dataset.lbl=b.textContent;b.textContent='Conferma';setTimeout(()=>{if(b.isConnected&&b.dataset.armed==='1'){b.dataset.armed='';b.textContent=b.dataset.lbl}},3500);return}const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
  document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-act]')){e.preventDefault();e.target.click()}});
  document.addEventListener('input',e=>{const el=e.target;if(!el.dataset)return;if(el.dataset.f)onField(el,'input');else if(el.dataset.tf)onTF(el,'input');else if(el.dataset.sf){const p=el.dataset.sf.split('.');SF[p[0]][p[1]]=el.value}else if(el.dataset.ne!=null){NEQ=el.value;updNeed()}});
- document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;if(el.dataset.f)onField(el,'change');else if(el.dataset.tf)onTF(el,'change');else if(el.dataset.sf){const p=el.dataset.sf.split('.');SF[p[0]][p[1]]=el.value}else if(el.dataset.file)readFile(el)});
+ document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;if(el.dataset.f)onField(el,'change');else if(el.dataset.tf)onTF(el,'change');else if(el.dataset.sf){const p=el.dataset.sf.split('.');SF[p[0]][p[1]]=el.value}else if(el.dataset.bk){BK[el.dataset.bk]=el.value;render()}else if(el.dataset.file)readFile(el)});
  document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.open)OPEN[d.dataset.open]=d.open},true);
  document.addEventListener('focusout',()=>{if(PEND)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select'))){PEND=false;render()}},60)});
  window.addEventListener('hashchange',onHash);

@@ -2,6 +2,14 @@
 
 Le versioni seguono il formato `maggiore.minore.correzione`. La versione in uso si vede nell'app in **Note → Cassaforte e collegamento**, in fondo.
 
+## [1.2.0] - 2026-12-10
+
+- **Già contestualizzati**: in Registro, con il filtro *Da contestualizzare*, un comando segna in blocco i trade di un intervallo di date come già valutati; nel modulo c'è la stessa scelta per il singolo trade.
+- **Stesso metodo su due conti**: contestualizzando un trade puoi copiare origine e contesto sul trade gemello dell'altro conto (stesso giorno, strumento e direzione); se non è ancora arrivato da MT5, viene completato da solo quando arriva.
+- **Niente doppioni**: un trade registrato a mano (per esempio da Opera) e lo stesso trade arrivato da MT5 diventano uno solo, con i numeri di MT5 e il tuo contesto.
+- **Spunte collegate**: scegliendo una checklist per un trade, le spunte fatte in Opera quel giorno vengono collegate e *Checklist completa* si calcola da sola.
+- **Ora del broker**: in Conti → MetaTrader 5 le ore da aggiungere all'ora del server, per ciascun conto.
+
 ## [1.1.0] - 2026-12-07
 
 - **Registro**: un trade salvato si vede sempre. Il nuovo trade propone il conto del filtro attivo; se un filtro nascondesse il trade appena salvato, i filtri si tolgono e il trade viene evidenziato. Un avviso mostra i filtri attivi con **Mostra tutto**.
