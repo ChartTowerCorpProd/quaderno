@@ -109,7 +109,7 @@ main{padding-top:22px;padding-bottom:72px}
  <div class="stat"><button id="status" class="status" data-act="gosettings" aria-live="polite">Bloccato</button><button id="lockbtn" class="status" data-act="lock" aria-label="Blocca il quaderno">Blocca</button></div>
 </header>
 <nav class="tabs" aria-label="Sezioni"><div class="wrap tabrow band">
- <a href="#oggi" data-v="oggi">Oggi</a><a href="#routine" data-v="routine">Routine</a><a href="#opera" data-v="opera">Opera</a><a href="#registro" data-v="registro">Registro</a><a href="#analisi" data-v="analisi">Analisi</a><a href="#conti" data-v="conti">Conti</a><a href="#diario" data-v="diario">Diario</a><a href="#note" data-v="note">Note</a>
+ <a href="#oggi" data-v="oggi">Oggi</a><a href="#routine" data-v="routine">Routine</a><a href="#checklist" data-v="checklist">Checklist</a><a href="#registro" data-v="registro">Registro</a><a href="#analisi" data-v="analisi">Analisi</a><a href="#conti" data-v="conti">Conti</a><a href="#diario" data-v="diario">Diario</a><a href="#note" data-v="note">Note</a>
 </div></nav>
 
 <style>
@@ -382,6 +382,7 @@ svg .lv{fill:var(--ink);font-size:14px;font-weight:700;font-family:var(--mono)}
 /* pagina Oggi componibile, trade appena salvato */
 .dashgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
 .edl.dash li{grid-template-columns:minmax(0,1fr) auto auto auto}
+.regbar .row{gap:8px 14px}.regbar .lbl{min-width:5.5em}
 .entry.just{background:rgba(18,122,63,.16);box-shadow:inset 3px 0 0 #127a3f}
 </style>
 <script src="core.js" defer></script>
