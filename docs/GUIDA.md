@@ -204,6 +204,16 @@ Un invio riuscito si vede anche su GitHub: in `quaderno-dati` → *Commits* comp
 
 ## Uso quotidiano
 
+**Il percorso di un trade con MT5**
+1. Prima di entrare, se vuoi, spunta la checklist in **Opera**. Non serve registrare il trade a mano: arriverà da MT5.
+2. L'EA invia il trade quando è **chiuso del tutto** (le chiusure parziali aspettano l'ultima parte). Dopo la sincronizzazione lo trovi in **Registro → Da contestualizzare**, già con numeri, PnL, esito e R.
+3. Aprilo e scegli l'origine: con una checklist, le spunte fatte in Opera quel giorno si collegano da sole. Aggiungi contesto, emozione, errori e pregi; se inserisci *Rischio*, l'R diventa PnL ÷ rischio.
+4. Se hai fatto lo stesso trade su tutti e due i conti, spunta **Stesso metodo anche su …**: origine e contesto vengono copiati sul trade dell'altro conto, ora o appena arriva da MT5.
+5. **Salva**. Le tue modifiche non vengono mai sovrascritte da MT5, e un trade nel Cestino non torna.
+- Se invece hai registrato il trade a mano (per esempio da Opera → *Registra trade*), quando arriva da MT5 i due diventano uno: numeri di MT5, origine e contesto tuoi.
+- Trade già valutati altrove: **Registro → filtro Da contestualizzare → Già contestualizzati?**, scegli le date e segna. Per un trade singolo c'è la casella *Già contestualizzato altrove* nel modulo.
+- Gli orari arrivano nell'ora del server del broker: in **Conti → MetaTrader 5 → Ore da aggiungere** correggi la differenza (per esempio −1).
+
 **Pagina Oggi, su misura**
 - In fondo a **Oggi** → **Personalizza questa pagina**: scegli quali schede vedere (semaforo, regola, come parti, trade da contestualizzare, risultati di oggi e della settimana, ultimi trade, Axi, personale, prelievi, scadenze dei token) e in che ordine, e se tenere la routine a sinistra.
 - La scelta vale su tutti i tuoi dispositivi. Le sezioni complete restano nelle loro pagine.
