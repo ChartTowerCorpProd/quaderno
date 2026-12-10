@@ -2,6 +2,12 @@
 
 Le versioni seguono il formato `maggiore.minore.correzione`. La versione in uso si vede nell'app in **Note → Cassaforte e collegamento**, in fondo.
 
+## [1.2.1] - 2026-12-10
+
+- **Conto personale allineato a MT5**: il saldo è quello di MT5 (non l'equity) e anche la curva usa il saldo; sotto il saldo compare la data della lettura da MT5 e l'equity, se diversa.
+- **Valuta automatica**: la valuta del conto personale si allinea a quella del conto MT5 abbinato (per Equiti: dollari).
+- **Dati sul conto giusto**: se l'EA indica il conto (`ContoQuaderno`) e non hai scelto un abbinamento a mano, trade e saldi di quel conto MT5 finiti sull'altro conto vengono spostati da soli.
+
 ## [1.2.0] - 2026-12-10
 
 - **Già contestualizzati**: in Registro, con il filtro *Da contestualizzare*, un comando segna in blocco i trade di un intervallo di date come già valutati; nel modulo c'è la stessa scelta per il singolo trade.
