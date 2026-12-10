@@ -183,7 +183,7 @@ L'EA non apre, non modifica e non chiude trade.
 
 Funziona così:
 - Quando chiudi un trade, e ogni ora per l'equity, l'EA invia i trade chiusi dalla data `DaData` (al massimo gli ultimi `GiorniStorico` giorni) in `quaderno-dati/mt5/<numero conto>.csv`.
-- L'app li importa al primo collegamento, li cifra e li mette in **Registro → Da contestualizzare**, sul conto indicato da `ContoQuaderno`; il saldo e l'equity del giorno vanno nel conto giusto.
+- L'app li importa al primo collegamento, li cifra e li mette nel **Registro**, sul conto indicato da `ContoQuaderno`; il saldo e l'equity del giorno vanno nel conto giusto.
 - Funziona solo con MT5 aperto (PC acceso).
 - Puoi sempre correggere l'abbinamento in **Conti → MetaTrader 5 → Abbinamento dei conti**: cambia anche i trade e i saldi già importati.
 
@@ -204,18 +204,24 @@ Un invio riuscito si vede anche su GitHub: in `quaderno-dati` → *Commits* comp
 
 ## Uso quotidiano
 
+**Le sezioni**
+- **Oggi**: routine, semaforo (con le sue regole), regola della settimana, risultati, conti: le schede le scegli tu.
+- **Checklist**: solo le checklist: spunte del giorno, *Registra trade* o *Setup scartato*, storico, modifica.
+- **Registro**: in cima il riepilogo (operazioni, risultato, win rate, R medio, miglior trade, scartati) e i filtri; sotto i trade del mese.
+- **Analisi**, **Conti** (Axi, Personale, MetaTrader 5, scadenze), **Diario**, **Note**.
+
 **Il percorso di un trade con MT5**
-1. Prima di entrare, se vuoi, spunta la checklist in **Opera**. Non serve registrare il trade a mano: arriverà da MT5.
-2. L'EA invia il trade quando è **chiuso del tutto** (le chiusure parziali aspettano l'ultima parte). Dopo la sincronizzazione lo trovi in **Registro → Da contestualizzare**, già con numeri, PnL, esito e R.
-3. Aprilo e scegli l'origine: con una checklist, le spunte fatte in Opera quel giorno si collegano da sole. Aggiungi contesto, emozione, errori e pregi; se inserisci *Rischio*, l'R diventa PnL ÷ rischio.
-4. Se hai fatto lo stesso trade su tutti e due i conti, spunta **Stesso metodo anche su …**: origine e contesto vengono copiati sul trade dell'altro conto, ora o appena arriva da MT5.
+1. Prima di entrare, se vuoi, spunta la checklist in **Checklist**. Non serve registrare il trade a mano: arriverà da MT5.
+2. L'EA invia il trade quando è **chiuso del tutto** (le chiusure parziali aspettano l'ultima parte). Dopo la sincronizzazione lo trovi nel **Registro**, già con numeri, PnL, esito e R.
+3. **Contestualizzarlo è una tua scelta**, anche giorni dopo: tocca il trade e scrivi come l'hai eseguito (origine, contesto, emozione, errori, pregi). Niente è obbligatorio. Con una checklist, le spunte fatte quel giorno si collegano da sole; se inserisci *Rischio*, l'R diventa PnL ÷ rischio.
+4. **Stesso trade sull'altro conto**: in cima al modulo scegli il trade corrispondente (sono proposti quelli dello stesso giorno, i più vicini come orario, anche se il simbolo ha un nome diverso) e spunta **Stesso metodo** per copiarci come l'hai eseguito. I due trade restano collegati: nel Registro lo vedi con **↔**. Se l'altro non è ancora arrivato da MT5, spunta la casella e verrà completato quando arriva.
 5. **Salva**. Le tue modifiche non vengono mai sovrascritte da MT5, e un trade nel Cestino non torna.
-- Se invece hai registrato il trade a mano (per esempio da Opera → *Registra trade*), quando arriva da MT5 i due diventano uno: numeri di MT5, origine e contesto tuoi.
-- Trade già valutati altrove: **Registro → filtro Da contestualizzare → Già contestualizzati?**, scegli le date e segna. Per un trade singolo c'è la casella *Già contestualizzato altrove* nel modulo.
+- Se invece hai registrato il trade a mano (per esempio da Checklist → *Registra trade*), quando arriva da MT5 i due diventano uno: numeri di MT5, origine e contesto tuoi.
+- Il filtro **Senza contesto** del Registro mostra i trade a cui non hai ancora aggiunto come li hai eseguiti.
 - Gli orari arrivano nell'ora del server del broker: in **Conti → MetaTrader 5 → Ore da aggiungere** correggi la differenza (per esempio −1).
 
 **Pagina Oggi, su misura**
-- In fondo a **Oggi** → **Personalizza questa pagina**: scegli quali schede vedere (semaforo, regola, come parti, trade da contestualizzare, risultati di oggi e della settimana, ultimi trade, Axi, personale, prelievi, scadenze dei token) e in che ordine, e se tenere la routine a sinistra.
+- In fondo a **Oggi** → **Personalizza questa pagina**: scegli quali schede vedere (semaforo, regola, come parti, trade senza contesto, risultati di oggi e della settimana, ultimi trade, Axi, personale, prelievi, scadenze dei token) e in che ordine, e se tenere la routine a sinistra.
 - La scelta vale su tutti i tuoi dispositivi. Le sezioni complete restano nelle loro pagine.
 
 **Registro e filtri**
@@ -234,11 +240,10 @@ Un invio riuscito si vede anche su GitHub: in `quaderno-dati` → *Commits* comp
 - Si blocca anche da sola dopo il tempo scelto in **Note → Cassaforte e collegamento** (predefinito 10 minuti), o se resta in background a lungo.
 - Dopo 10 PIN sbagliati il dispositivo cancella i propri dati locali. Quelli nel repository restano.
 
-**Ogni trade ha un'origine**
+**Origine del trade (facoltativa)**
 - È la checklist usata, oppure **Fuori checklist** con il motivo (notizia, lettura discrezionale, FOMO, recupero, test, copertura, altro).
-- Va aggiunto un contesto di almeno due parole e 10 caratteri (per i setup scartati non serve).
-- Senza origine il trade non si salva. Quelli importati da MT5 restano nel filtro **Da contestualizzare** finché non li completi.
-- L'**Analisi** confronta i risultati per origine: checklist A/B/C contro fuori checklist.
+- La aggiungi quando vuoi, insieme a due righe su come l'hai eseguito. Un trade si considera *con contesto* quando ha l'origine e almeno due parole di contesto.
+- L'**Analisi** confronta i risultati per origine: checklist A/B/C contro fuori checklist; i trade senza origine compaiono a parte.
 
 **Niente si perde davvero**
 - Eliminare un elemento lo sposta nel **Cestino**, da cui puoi ripristinarlo.

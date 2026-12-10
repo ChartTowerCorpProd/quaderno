@@ -2,6 +2,14 @@
 
 Le versioni seguono il formato `maggiore.minore.correzione`. La versione in uso si vede nell'app in **Note → Cassaforte e collegamento**, in fondo.
 
+## [1.3.0] - 2026-12-11
+
+- **Contesto facoltativo**: niente più scritta "da contestualizzare" su ogni trade né campi obbligatori per salvare. Il contesto lo aggiungi tu, quando vuoi; il filtro **Senza contesto** del Registro mostra i trade a cui manca.
+- **Stesso trade sull'altro conto**: in cima al modulo scegli il trade corrispondente dell'altro conto (stesso giorno, i più vicini come orario, anche con un simbolo dal nome diverso), lo colleghi e, se vuoi, ci copi come l'hai eseguito. Nel Registro i trade collegati mostrano **↔**.
+- **Registro riordinato**: in cima il riepilogo (operazioni, risultato, win rate, R medio, miglior trade, scartati) e i filtri su una riga; sotto i trade del mese a tutta larghezza.
+- **Checklist a sé**: la sezione *Opera* diventa *Checklist* e contiene solo le checklist. Semaforo, sue regole e regola della settimana sono nella pagina **Oggi**.
+- Tolti il comando *Già contestualizzati?* e la relativa casella, non più necessari.
+
 ## [1.2.1] - 2026-12-10
 
 - **Conto personale allineato a MT5**: il saldo è quello di MT5 (non l'equity) e anche la curva usa il saldo; sotto il saldo compare la data della lettura da MT5 e l'equity, se diversa.
