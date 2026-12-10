@@ -1,6 +1,6 @@
 {
 'use strict';
-const VERSIONE='1.2.0';
+const VERSIONE='1.2.1';
 /* ---------- utilities ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=QB.esc;
@@ -257,10 +257,12 @@ function axiState(){const A0=C().axi,A=Object.assign({},A0,{reset:A0.reset||toda
   reqs.push({k:'Equity',p:eq/nx.eq,ok:eq>=nx.eq,txt:!(eq>0)?'inserisci il saldo in Conti':mon(eq,'$')+' di '+mon(nx.eq,'$')+(eq<nx.eq?' · mancano '+mon(nx.eq-eq,'$')+' (+'+n2((nx.eq/eq-1)*100,1)+'%)':''),s:kfmt(eq)+'/'+kfmt(nx.eq)+' $'})}
  const floor=A.allocStart*(1-st.loss/100),margin=alloc!=null?alloc-floor:null;
  return{A,si,st,nx,eq,alloc,edge,n,days,prof,reqs,okN:reqs.filter(r=>r.ok).length,floor,margin,marginPct:margin!=null?margin/A.allocStart:null,sn}}
-function persState(){const P=C().pers,L=P.ladder||[],sn=snapsOf('pers').filter(s=>s.kind==='saldo'&&s.eq!=null),b=sn.length?sn[sn.length-1].eq:P.start;
- if(!L.length)return{b,li:0,lv:null,prog:0,riskEur:null,done:false,sn};
+// saldo del conto personale: il saldo di MT5 (balance) quando c'è, altrimenti il valore scritto a mano
+const snapVal=s=>s.bal!=null?s.bal:s.eq;
+function persState(){const P=C().pers,L=P.ladder||[],sn=snapsOf('pers').filter(s=>s.kind==='saldo'&&snapVal(s)!=null),last=sn[sn.length-1]||null,b=last?snapVal(last):P.start;
+ if(!L.length)return{b,li:0,lv:null,prog:0,riskEur:null,done:false,sn,last};
  let li=L.findIndex(x=>b<x.b);const done=li<0;if(done)li=L.length-1;const lv=L[li];
- return{b,li,lv,prog:done?1:Math.max(0,Math.min(1,(b-lv.a)/((lv.b-lv.a)||1))),riskEur:b*(lv.risk||0)/100,done,sn}}
+ return{b,li,lv,prog:done?1:Math.max(0,Math.min(1,(b-lv.a)/((lv.b-lv.a)||1))),riskEur:b*(lv.risk||0)/100,done,sn,last}}
 function wdByMonth(){const fx=C().axi.fx||1.13,m={};for(const s of Object.values(S.snaps)){if(s.del||s.kind!=='wd'||!s.amt||!s.d)continue;const k=s.d.slice(0,7);m[k]=(m[k]||0)+(CCY(s.acct)==='$'?s.amt/fx:s.amt)}return m}
 function needRows(E){const A=Object.assign({},C().axi,{reset:C().axi.reset||today()}),fx=A.fx||1.13,T=C().goal*fx,si=Math.min(+A.stage||0,STAGES.length-1),cur=axiState().eq;let entry=A.reset;const out=[];
  for(let i=si;i<STAGES.length;i++){const s=STAGES[i];if(i>si)entry=addD(entry,STAGES[i-1].days||0);const e=E!=null?E:(i===si?cur:s.eq),al=Math.min(e*s.mult,s.max),base=e+al*s.share/100;
@@ -480,7 +482,7 @@ function coachData(P){const from=addD(today(),-P+1),cut=(s,n)=>{s=String(s||'').
 function vConti(){const A=axiState(),P=persState(),L=C().pers.ladder||[];
  const head=!C().axi.reset?'Imposta la fase e la data di inizio in “Impostazioni Axi”.':A.nx?`${A.st.n}: ${A.okN} requisiti su ${A.reqs.length}. Il passaggio a ${A.nx.n} è possibile dal ${fLong(addD(A.A.reset,A.st.days))}${A.days>=A.st.days?' (già maturato)':''}.`:'Sei nella fase più alta di Axi Select.';
  AFTER.push(()=>lineChart('ch-axi',A.sn.filter(s=>s.eq!=null).map(s=>({y:s.eq,xl:fShort(s.d),tip:fShort(s.d)+': '+mon(s.eq,'$')})),{fmt:v=>'$'+NF(0).format(v),target:A.nx?A.nx.eq:null,tlab:A.nx?mon(A.nx.eq,'$')+' per '+A.nx.n:'',empty:'Aggiungi un saldo per vedere la curva'}));
- AFTER.push(()=>lineChart('ch-pers',P.sn.map(s=>({y:s.eq,xl:fShort(s.d),tip:fShort(s.d)+': '+mon(s.eq,PCY())})),{fmt:v=>PCY()==='$'?'$'+NF(0).format(v):NF(0).format(v)+'€',target:P.lv?P.lv.b:null,tlab:P.lv?'livello '+(P.li+2>L.length?L.length:P.li+2)+' da '+mon(P.lv.b,PCY()):'',empty:'Aggiungi un saldo per vedere la curva'}));
+ AFTER.push(()=>lineChart('ch-pers',P.sn.map(s=>({y:snapVal(s),xl:fShort(s.d),tip:fShort(s.d)+': '+mon(snapVal(s),PCY())})),{fmt:v=>PCY()==='$'?'$'+NF(0).format(v):NF(0).format(v)+'€',target:P.lv?P.lv.b:null,tlab:P.lv?'livello '+(P.li+2>L.length?L.length:P.li+2)+' da '+mon(P.lv.b,PCY()):'',empty:'Aggiungi un saldo per vedere la curva'}));
  const sl=A.sn.slice().reverse().concat(snapsOf('axi').filter(s=>s.kind!=='saldo').reverse());
  return `<h2 class="sec">Conti</h2><p class="lead">${esc(head)}</p><div class="grid2 mt">
  <div class="card"><div class="row" style="justify-content:space-between"><span class="lbl">Axi Select · conto in dollari</span><span class="badge ok">${esc(A.st.n)}</span></div>
@@ -491,7 +493,7 @@ function vConti(){const A=axiState(),P=persState(),L=C().pers.ladder||[];
  ${snapForm('axi')}
  <details class="card sub mt" data-open="axiset"${OPEN.axiset?' open':''}><summary>Impostazioni Axi</summary><div class="fg"><label class="f">Fase attuale<select data-f="cfg.axi.stage" data-num>${STAGES.map((s,i)=>`<option value="${i}"${i===A.si?' selected':''}>${s.n}</option>`).join('')}</select></label><label class="f">Inizio fase (reset)<input type="date" data-f="cfg.axi.reset" value="${esc(A.A.reset)}"></label><label class="f">Allocation a inizio fase $<input inputmode="decimal" data-f="cfg.axi.allocStart" data-num data-rr value="${esc(A.A.allocStart)}"></label><label class="f">Equity a inizio fase $<input inputmode="decimal" data-f="cfg.axi.equityStart" data-num data-rr value="${esc(A.A.equityStart)}"></label><label class="f">Cambio EUR/USD<input inputmode="decimal" data-f="cfg.axi.fx" data-num data-rr value="${esc(A.A.fx)}"></label></div><p class="stepnote">L’allocation di partenza (5.000 $) è una stima: equity × 10 con tetto a 5.000 $ in Seed. Controlla il numero esatto nel portale.</p></details>
  ${sl.length?`<details class="card sub mt" data-open="axilist"${OPEN.axilist?' open':''}><summary>Storico registrazioni (${sl.length})</summary>${snapTable(sl,'$')}</details>`:''}</div>
- <div class="stackv"><div class="card"><span class="lbl">Conto personale · in ${PCY()==='$'?'dollari':'euro'}</span>${P.lv?`<h3 class="mt">Livello ${P.li+1}: da ${mon(P.lv.a,PCY())} a ${mon(P.lv.b,PCY())}</h3>`:''}<div class="mini"><div class="big">${mon(P.b,PCY())}</div></div>
+ <div class="stackv"><div class="card"><span class="lbl">Conto personale · in ${PCY()==='$'?'dollari':'euro'}</span>${P.lv?`<h3 class="mt">Livello ${P.li+1}: da ${mon(P.lv.a,PCY())} a ${mon(P.lv.b,PCY())}</h3>`:''}<div class="mini"><div class="big">${mon(P.b,PCY())}</div>${P.last&&P.last.src==='mt5'?`<p class="small muted">Saldo da MT5 del ${esc(fShort(P.last.d))}${P.last.eq!=null&&P.last.eq!==P.last.bal?` · equity ${mon(P.last.eq,PCY())}`:''}</p>`:''}</div>
  ${L.length?`<div class="stairs">${L.map((s,i)=>`<div class="${i<P.li?'past':i===P.li?'cur':''}" style="height:${Math.round(22+78*(L.length>1?i/(L.length-1):1))}%">${i===P.li?'<span class="here">sei qui</span>':''}<b>${kfmt(s.b)}</b><span>L${i+1}</span></div>`).join('')}</div><p class="small muted">${P.lv?`Rischio a trade ${mon(P.riskEur,PCY())} (${n2(P.lv.risk)}%) · al massimo ${esc(P.lv.max)} trade al giorno · ${pc(P.prog)} del livello`:''}</p>`:''}
  <div class="fig s mt"><svg id="ch-pers" role="img" aria-label="Saldo del conto personale nel tempo"></svg></div>${snapForm('pers')}
  <details class="card sub mt" data-open="ladder"${OPEN.ladder?' open':''}><summary>La tua scaletta (decidi tu)</summary><p class="stepnote">Proposta di partenza: cambia soglie, rischio e trade massimi come preferisci.</p><ol class="edl ld">${L.map((s,i)=>`<li><label class="f">Da ${PCY()}<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.a" data-num data-rr value="${esc(s.a)}"></label><label class="f">A ${PCY()}<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.b" data-num data-rr value="${esc(s.b)}"></label><label class="f">Rischio %<input inputmode="decimal" data-f="cfg.pers.ladder.${i}.risk" data-num data-rr value="${esc(s.risk)}"></label><label class="f">Trade/giorno<input inputmode="numeric" data-f="cfg.pers.ladder.${i}.max" data-num data-rr value="${esc(s.max)}"></label><button class="btn sm ghost" data-act="ldel" data-i="${i}" data-confirm aria-label="Elimina livello" style="align-self:end">✕</button></li>`).join('')}</ol><button class="btn sm" data-act="ladd">+ Livello</button><label class="f mt">Regole di salita, discesa e prelievo<textarea rows="4" data-f="cfg.pers.rules">${esc(C().pers.rules||'')}</textarea></label><div class="fg mt"><label class="f">Valuta del conto<select data-f="cfg.pers.ccy">${[["€","Euro (€)"],["$","Dollari ($)"]].map(([v,l])=>`<option value="${v}"${PCY()===v?" selected":""}>${l}</option>`).join("")}</select></label><label class="f">Saldo iniziale ${PCY()}<input inputmode="decimal" data-f="cfg.pers.start" data-num data-rr value="${esc(C().pers.start)}"></label></div></details>
@@ -546,6 +548,11 @@ async function importMT5(txt,manual){if(IMPORTING)return 0;IMPORTING=true;let n=
   const t={d:op.d,h:op.h,dc:cl.d,acct,ccy,sym:r.symbol||'',dir,strat:'',motivo:'',ctx:'',chk:{},chkOk:false,entry,sl,tp,close,size:num(r.volume),risk:null,pnl,esito:es,Rp,emo:'',err:[],good:[],note:r.comment||'',stato:'ok',be:false,src:'mt5',login,pos:sid(r.position),ts:Date.now(),todo:true};
   if(mergeManual(t,id))mrg++;else{const tw=twinOf(t,id);if(tw&&tw.both){copyCtx(tw,t);S.trades[tw._id].both=false;save('trades/'+tw._id,()=>S.trades[tw._id]);twn++}}
   t.rr=calcRR(t);const R=calcR(t);t.R=R!=null?Math.round(R*100)/100:null;if(!needsCtx(t))delete t.todo;S.trades[id]=t;save('trades/'+id,()=>S.trades[id]);n++}
+ if(acc&&acc.login){const L=sid(acc.login),a=acctOf(L,acc.ccy,acc.hint);
+  // senza abbinamento scelto a mano vale l'indicazione dell'EA: sposta trade e saldi di questo conto finiti altrove
+  if(acc.hint&&!okAcct((C().mt5.map||{})[L]))remap(L,acc.hint);
+  // la valuta del conto personale è quella del conto MT5 abbinato
+  const cy=a==='pers'?(acc.ccy==='USD'?'$':acc.ccy==='EUR'?'€':''):'';if(cy&&PCY()!==cy){S.cfg.pers.ccy=cy;saveCfg()}}
  if(acc&&acc.eq!=null&&acc.login){const a=acctOf(sid(acc.login),acc.ccy,acc.hint),d=today(),k='mt5-'+sid(acc.login)+'-'+d,p=S.snaps[k];if(!p||p.eq!==acc.eq){S.snaps[k]={d,acct:a,kind:'saldo',eq:acc.eq,bal:acc.bal,note:'da MT5',src:'mt5',login:sid(acc.login),ts:Date.now()};save('snaps/'+k,()=>S.snaps[k])}}
  SYNC.last=Date.now();SYNC.msg=(n?n+(n===1?' trade importato':' trade importati')+' da MT5':'MT5 letto: nessun trade nuovo')+(mrg?' · '+mrg+' uniti al trade registrato a mano':'')+(twn?' · '+twn+' con il contesto dell’altro conto':'')+(old?' · '+old+' chiusi prima del '+fShort(C().mt5.from)+' ignorati':'');if(manual||n)toast(SYNC.msg)}
  finally{IMPORTING=false;soft()}return n}

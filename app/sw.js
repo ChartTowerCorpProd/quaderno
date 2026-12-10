@@ -1,5 +1,5 @@
 /* Quaderno di bordo: funziona anche offline. I dati non passano da qui: restano sul dispositivo e nel tuo repository. */
-const CACHE = 'quaderno-1.2.0';
+const CACHE = 'quaderno-1.2.1';
 const SHELL = ['./', './index.html', './core.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
