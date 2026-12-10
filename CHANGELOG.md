@@ -8,6 +8,7 @@ Le versioni seguono il formato `maggiore.minore.correzione`. La versione in uso 
 - **Stesso trade sull'altro conto**: in cima al modulo scegli il trade corrispondente dell'altro conto (stesso giorno, i più vicini come orario, anche con un simbolo dal nome diverso), lo colleghi e, se vuoi, ci copi come l'hai eseguito. Nel Registro i trade collegati mostrano **↔**.
 - **Registro riordinato**: in cima il riepilogo (operazioni, risultato, win rate, R medio, miglior trade, scartati) e i filtri su una riga; sotto i trade del mese a tutta larghezza.
 - **Checklist a sé**: la sezione *Opera* diventa *Checklist* e contiene solo le checklist. Semaforo, sue regole e regola della settimana sono nella pagina **Oggi**.
+- **Totali in dollari**: con i due conti nella stessa valuta, "Tutti" somma il PnL netto (commissioni e swap inclusi) invece degli R; prima i trade senza stop contavano zero e il totale poteva risultare positivo anche in perdita. Win rate sul PnL; l'R medio indica su quanti trade con stop è calcolato. Vale anche per l'Analisi.
 - Tolti il comando *Già contestualizzati?* e la relativa casella, non più necessari.
 
 ## [1.2.1] - 2026-12-10

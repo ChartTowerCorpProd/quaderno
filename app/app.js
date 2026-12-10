@@ -42,6 +42,9 @@ const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
 // valuta del conto personale: euro (predefinita) o dollari, da Conti → La tua scaletta
 const PCY=()=>(C().pers&&C().pers.ccy)==='$'?'$':'€';
 const CCY=a=>a==='pers'?PCY():'$';
+// stessa valuta sui due conti: in "Tutti" si sommano i soldi; valute diverse: si confrontano in R
+const sameCcy=()=>CCY('axi')===CCY('pers');
+const allLbl=()=>sameCcy()?'Tutti '+CCY('axi'):'Tutti (R)';
 const CHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5.5L20.5 5.5"/></svg>';
 const LOGO='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#f5b83d"/><circle cx="20" cy="20" r="13.5" fill="#1d3a94"/><circle cx="20" cy="20" r="9" fill="#f7f4ec"/><path d="M15 20.5l3.5 3.5L25.5 16" fill="none" stroke="#b3201f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -366,24 +369,24 @@ function vChecklist(){const d=CUR,D=S.days[d]||{};
 /* ---------- view: Registro (the book) ---------- */
 const pb=(k,v,l)=>`<button class="pbtn" data-act="jf" data-k="${k}" data-v="${esc(v)}" aria-pressed="${JF[k]===v}">${esc(l)}</button>`;
 // filtri del Registro: un trade è visibile solo se li passa tutti
-const jfVal=t=>JF.acct!=='all'?(t.pnl!=null?t.pnl:0):(t.R!=null?t.R:0);
+const jfVal=t=>JF.acct!=='all'||sameCcy()?(t.pnl!=null?t.pnl:0):(t.R!=null?t.R:0);
 const jfPass=t=>{const F=JF;return(F.acct==='all'||t.acct===F.acct)&&(F.strat==='all'||t.strat===F.strat)&&(F.side==='all'||(t.stato!=='skip'&&t.dir===F.side))&&(F.res==='all'||(F.res==='todo'?needsCtx(t):F.res==='skip'?t.stato==='skip':F.res==='win'?t.stato!=='skip'&&jfVal(t)>0:t.stato!=='skip'&&jfVal(t)<0))};
 const jfDesc=()=>[JF.acct!=='all'?'conto '+(JF.acct==='pers'?'Personale':'Axi'):'',JF.strat!=='all'?(JF.strat==='-'?'fuori checklist':'setup '+JF.strat):'',JF.side!=='all'?(JF.side==='sell'?'solo short':'solo long'):'',JF.res!=='all'?({win:'solo win',loss:'solo loss',skip:'solo scartati',todo:'senza contesto'}[JF.res]||''):''].filter(Boolean).join(' · ');
 const jfClear=()=>{JF.acct='all';JF.strat='all';JF.side='all';JF.res='all'};
 const fb=(k,v,l)=>`<button class="chip" data-act="jf" data-k="${k}" data-v="${esc(v)}" aria-pressed="${JF[k]===v}">${esc(l)}</button>`;
-function vRegistro(){const all=tlist(),F=JF,money=F.acct!=='all',c=CCY(F.acct),val=jfVal;
+function vRegistro(){const all=tlist(),F=JF,money=F.acct!=='all'||sameCcy(),c=CCY(F.acct==='all'?'axi':F.acct),val=jfVal;
  const pass=jfPass;if(JUST)AFTER.push(()=>{const e=$('.entry.just');if(e)e.scrollIntoView({block:'center'});setTimeout(()=>{JUST=''},2500)});
  const base=all.filter(pass),ex=base.filter(isExec),inM=base.filter(t=>t.d.slice(0,7)===F.month),mEx=inM.filter(isExec),st=stats(ex);
- const net=sum(ex,val),best=ex.length?Math.max(...ex.map(val)):null,mNet=sum(mEx,val),fm=v=>money?smon(v,c):fR(v),mm=F.month.split('-');
+ const net=sum(ex,val),best=ex.length?Math.max(...ex.map(val)):null,mNet=sum(mEx,val),fm=v=>money?smon(v,c):fR(v),mm=F.month.split('-'),win=ex.length?ex.filter(t=>val(t)>0).length/ex.length:null,nR=ex.filter(t=>t.R!=null).length,mWin=mEx.length?mEx.filter(t=>val(t)>0).length/mEx.length:null;
  return (FORM&&TF?tradeForm():'')+`<div class="hd2"><h2 class="sec">Registro</h2><div class="row"><button class="btn go" data-act="tnew">+ Nuovo trade</button>${connected()?'<button class="btn ghost" data-act="resync">Sincronizza ora</button>':''}</div></div>
- <div class="kpis mt">${kpi('Operazioni',String(ex.length),jfDesc()?'con i filtri attivi':'tutti i trade eseguiti')}${kpi(money?'PnL netto':'Risultato',fm(net),money?c==='$'?'in dollari':'in euro':'in R',cls(net))}${kpi('Win rate',pc(st.win))}${kpi('R medio',fR(st.avg),'',cls(st.avg))}${kpi('Miglior trade',best==null?'–':fm(best),'',cls(best))}${kpi('Setup scartati',String(base.filter(t=>t.stato==='skip').length))}</div>
- <div class="card mt regbar"><div class="row"><span class="lbl">Conto</span><div class="chips">${fb('acct','all','Tutti (R)')}${fb('acct','axi','Axi $')}${fb('acct','pers','Personale '+PCY())}</div></div>
+ <div class="kpis mt">${kpi('Operazioni',String(ex.length),jfDesc()?'con i filtri attivi':'tutti i trade eseguiti')}${kpi(money?'PnL netto':'Risultato',fm(net),money?(c==='$'?'in dollari':'in euro')+', commissioni e swap inclusi':'in R',cls(net))}${kpi('Win rate',pc(win),money?'su PnL':'su R')}${kpi('R medio',fR(st.avg),nR<ex.length?`su ${nR} trade con stop di ${ex.length}`:'',cls(st.avg))}${kpi('Miglior trade',best==null?'–':fm(best),'',cls(best))}${kpi('Setup scartati',String(base.filter(t=>t.stato==='skip').length))}</div>
+ <div class="card mt regbar"><div class="row"><span class="lbl">Conto</span><div class="chips">${fb('acct','all',allLbl())}${fb('acct','axi','Axi $')}${fb('acct','pers','Personale '+PCY())}</div></div>
  <div class="row mt"><span class="lbl">Setup</span><div class="chips">${C().checklists.map(x=>fb('strat',x.id,x.name)).join('')}${fb('strat','-','Fuori checklist')}</div></div>
  <div class="row mt"><span class="lbl">Lato</span><div class="chips">${fb('side','buy','Long')}${fb('side','sell','Short')}</div><span class="lbl">Risultato</span><div class="chips">${fb('res','win','Win')}${fb('res','loss','Loss')}${fb('res','skip','Scartati')}${fb('res','todo','Senza contesto')}</div></div>
  ${jfDesc()?`<p class="small mt">Filtri attivi: ${esc(jfDesc())} <button class="btn sm ghost" data-act="jfclear">Mostra tutto</button></p>`:''}${SYNC.msg?`<p class="small muted mt">${esc(SYNC.msg)}</p>`:''}</div>
  <div class="book mt"><div class="spread"><div class="page one"><div class="ribbon"></div><div class="rhead"><p class="hmonth">${esc(fMonth(F.month))}</p><p class="small muted">Tocca un trade per aprirlo: contesto, emozioni e trade sull'altro conto si aggiungono quando vuoi.</p></div>
  ${inM.length?inM.map(entry).join(''):`<p class="empty-hand">Nessuna operazione${jfDesc()?' con questi filtri':' registrata'}<small>in ${MM[+mm[1]-1]} ${esc(mm[0])}</small></p>`}
- <div class="pfoot"><button class="corner" data-act="jmonth" data-v="-1" aria-label="Mese precedente">◄</button><div><h4>Riepilogo ${MM[+mm[1]-1]} ${esc(mm[0])}</h4><p>trade: ${mEx.length} · ${money?'PnL':'R'}: <b class="${pcls(mNet)}">${fm(mNet)}</b> · win: ${pc(stats(mEx).win)}</p></div><button class="corner nx" data-act="jmonth" data-v="1" aria-label="Mese successivo">►</button></div></div>
+ <div class="pfoot"><button class="corner" data-act="jmonth" data-v="-1" aria-label="Mese precedente">◄</button><div><h4>Riepilogo ${MM[+mm[1]-1]} ${esc(mm[0])}</h4><p>trade: ${mEx.length} · ${money?'PnL':'R'}: <b class="${pcls(mNet)}">${fm(mNet)}</b> · win: ${pc(mWin)}</p></div><button class="corner nx" data-act="jmonth" data-v="1" aria-label="Mese successivo">►</button></div></div>
  </div></div>`}
 function entry(t){const c=CCY(t.acct),sk=t.stato==='skip',ck=C().checklists.find(x=>x.id===t.strat),op=t.esito==='open';
  return `<div class="entry${t._id===JUST?' just':''}" role="button" tabindex="0" data-act="tedit" data-id="${esc(t._id)}"><span class="ed">${esc(fDM(t.d))}<br>${esc(t.h||'')}</span><span class="es">${esc(t.sym||'—')}${sk?'<i class="stamp skip">SCARTATO</i>':`<i class="stamp ${t.dir==='sell'?'sell':'buy'}">${t.dir==='sell'?'SELL':'BUY'}</i>`}<br><small>${esc(originLabel(t))} · ${t.acct==='pers'?'Personale':'Axi'}${t.chkOk?' · checklist ✓':''}${op?' · aperto':''}${(()=>{const o=t.twin&&S.trades[t.twin];return o&&!o.del?` · ↔ ${o.acct==='pers'?'Personale':'Axi'} ${esc(o.h||'')}`:''})()}</small></span><span class="ev ${pcls(t.R)}">${sk||op?'–':fR(t.R)}<br><small>${sk||op?'':smon(t.pnl,c)}</small></span></div>`}
@@ -430,11 +433,11 @@ function deep(E,val){const v=E.map(val),n=E.length,w=v.filter(x=>x>0),l=v.filter
  const mR=R.length?sum(R)/R.length:null,sd=R.length>1?Math.sqrt(sum(R,x=>(x-mR)**2)/(R.length-1)):null,sz=E.map(t=>t.size).filter(x=>x>0),mz=sz.length?sum(sz)/sz.length:null,cv=sz.length>1?Math.sqrt(sum(sz,x=>(x-mz)**2)/(sz.length-1))/mz:null;
  return{n,wins:w.length,net:sum(v),win:n?w.length/n:null,pf:gl>0?gw/gl:gw>0?Infinity:null,dd,best:n?Math.max(...v):null,worst:n?Math.min(...v):null,avgR:mR,sharpe:sd?mR/sd:null,cv,pts,chk:n?E.filter(t=>t.chkOk).length/n:null}}
 const afb=(k,v,l)=>`<button class="chip" data-act="af" data-k="${k}" data-v="${v}" aria-pressed="${AF[k]===v}">${l}</button>`;
-function vAnalisi(){const F=AF,money=F.acct!=='all',c=CCY(F.acct),from=F.per==='all'?'0000-00-00':addD(today(),-(+F.per)+1);
+function vAnalisi(){const F=AF,money=F.acct!=='all'||sameCcy(),c=CCY(F.acct==='all'?'axi':F.acct),from=F.per==='all'?'0000-00-00':addD(today(),-(+F.per)+1);
  const T=tlist().filter(t=>(F.acct==='all'||t.acct===F.acct)&&t.d>=from),E=T.filter(isExec).sort(asc),val=t=>money?(t.pnl!=null?t.pnl:0):(t.R!=null?t.R:0),X=deep(E,val),fm=v=>money?smon(v,c):fR(v);
- const base=money?(F.acct==='axi'?C().axi.equityStart:C().pers.start):null,skips=T.filter(t=>t.stato==='skip').length;
+ const base=F.acct==='all'?null:(F.acct==='axi'?C().axi.equityStart:C().pers.start),skips=T.filter(t=>t.stato==='skip').length;
  AFTER.push(()=>lineChart('ch-cum',X.pts,{fmt:money?v=>(v<0?'−':'')+(c==='$'?'$':'')+NF(0).format(Math.abs(v))+(c==='€'?'€':''):v=>sgn(v,1)+'R',zero:true,empty:'In attesa del primo trade'}));
- return `<div class="hd2"><div><h2 class="sec">Analisi</h2><p class="muted">${E.length} trade analizzati${skips?' · '+skips+' setup scartati':''}</p></div><div class="row"><div class="seg">${afb('acct','all','Tutti (R)')}${afb('acct','axi','Axi $')}${afb('acct','pers','Personale '+PCY())}</div><div class="seg">${afb('per','all','Tutto')}${afb('per','30','30 g')}${afb('per','90','90 g')}</div></div></div>
+ return `<div class="hd2"><div><h2 class="sec">Analisi</h2><p class="muted">${E.length} trade analizzati${skips?' · '+skips+' setup scartati':''}</p></div><div class="row"><div class="seg">${afb('acct','all',allLbl())}${afb('acct','axi','Axi $')}${afb('acct','pers','Personale '+PCY())}</div><div class="seg">${afb('per','all','Tutto')}${afb('per','30','30 g')}${afb('per','90','90 g')}</div></div></div>
  ${money?'':'<div class="banner">In “Tutti” i risultati sono in R: Axi in dollari e Personale in euro non si sommano. Scegli un conto per vedere i soldi.</div>'}
  <div class="hero3"><div><span class="lbl">${money?'PnL netto':'Risultato netto'}</span><div class="hero ${cls(X.net)}">${fm(X.net)}</div>${base&&E.length?`<span class="muted mono small">${sgn(X.net/base*100,1)}% sul capitale iniziale</span>`:''}</div><div><span class="lbl">Efficienza</span><div class="hero m ${cls(X.avgR)}">${ok(X.avgR)?fR(X.avgR):'–'}</div><span class="muted small">R medio a trade</span></div><div><span class="lbl">Trade totali</span><div class="hero">${E.length}</div></div></div>
  <div class="kpis">${kpi('Win rate',pc(X.win),X.n?X.wins+' vinti su '+X.n:'')}${kpi('Profit factor',X.pf===Infinity?'∞':n2(X.pf),'guadagni / perdite')}${kpi('Max drawdown',X.n?fm(X.dd):'–','dal picco',X.dd<0?'neg':'')}${kpi('Miglior trade',X.n?fm(X.best):'–','',cls(X.best))}${kpi('Peggior trade',X.n?fm(X.worst):'–','',cls(X.worst))}${kpi('Checklist completa',pc(X.chk),'dei trade eseguiti')}</div>

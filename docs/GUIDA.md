@@ -207,7 +207,7 @@ Un invio riuscito si vede anche su GitHub: in `quaderno-dati` → *Commits* comp
 **Le sezioni**
 - **Oggi**: routine, semaforo (con le sue regole), regola della settimana, risultati, conti: le schede le scegli tu.
 - **Checklist**: solo le checklist: spunte del giorno, *Registra trade* o *Setup scartato*, storico, modifica.
-- **Registro**: in cima il riepilogo (operazioni, risultato, win rate, R medio, miglior trade, scartati) e i filtri; sotto i trade del mese.
+- **Registro**: in cima il riepilogo (operazioni, risultato, win rate, R medio, miglior trade, scartati) e i filtri; sotto i trade del mese. Con i due conti nella stessa valuta, *Tutti* somma i dollari (PnL netto); l'R si calcola solo sui trade con stop loss.
 - **Analisi**, **Conti** (Axi, Personale, MetaTrader 5, scadenze), **Diario**, **Note**.
 
 **Il percorso di un trade con MT5**
